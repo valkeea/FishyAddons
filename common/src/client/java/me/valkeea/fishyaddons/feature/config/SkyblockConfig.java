@@ -340,9 +340,10 @@ public class SkyblockConfig {
     )
     private static boolean cleanHype;
 
-    @UIToggle(
-        key = BooleanKey.ACCEPT_NPC,
-        name = "Accept *NPC* Dialogue",
+    private static final String NPC = "Accept *NPC* Dialogue";
+
+    @UIContainer(
+        name = NPC,
         description = {
             "Automatically chooses the confirm option to progress NPC dialogues.",
             "Affects most common dialogue types and Trevor the Trapper."
@@ -355,14 +356,30 @@ public class SkyblockConfig {
             "§fdialogue prompts."
         }
     )
-    private static boolean acceptNpc;
+    private static boolean npcDialogue;
+
+    @UIToggle(
+        key = BooleanKey.ACCEPT_NPC,
+        name = "Accept Dual-Choice NPC Dialogue",
+        description = "Enables this feature for dual-choice NPC dialogues. (most common types)",
+        parent = NPC
+    )
+    private static boolean acceptDual;
+
+    @UIToggle(
+        key = BooleanKey.ACCEPT_NPC_MULTI,
+        name = "Accept Multiple-Choice NPC Dialogue",
+        description = "Enables this feature for multiple-choice NPC dialogues. (e.g. Carnival)",
+        parent = NPC
+    )
+    private static boolean acceptMulti;
 
     @UIKeybind(
         key = StringKey.KEY_HIDE_GUI,
         name = "Hide and *Block buttons* in Skyblock GUIs",
         description = {
             "Set the key to hide Skyblock gui icons. Tap the key to add/remove",
-            "hovered slots, peek and bypass block by holding shift."
+            "hovered slots once per press, peek and bypass block by holding shift."
         }
     )
     private static String keyHideGui;

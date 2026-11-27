@@ -41,6 +41,6 @@ public class ClickEventHandler implements ChatHandler {
     
     @Override
     public boolean isEnabled() {
-        return NpcDialogue.enabled();
+        return NpcDialogue.isEnabled();
     }
 }

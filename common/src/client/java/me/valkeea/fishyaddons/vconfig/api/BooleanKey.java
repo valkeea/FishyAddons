@@ -99,6 +99,7 @@ public enum BooleanKey implements ConfigKey<Boolean> {
     CHAT_FILTER_PARTYBTN("chatFilterPartyBtnOn"),
     CHAT_FORMATTING("chatFormatting", true),
     ACCEPT_NPC("acceptNpcDialogue"),
+    ACCEPT_NPC_MULTI("acceptNpcDialogueMulti"),
     CAKE_NOTI("centuryCakeChatReminder"),
     
     // Misc

@@ -7,6 +7,8 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import me.valkeea.fishyaddons.tool.RunDelayed;
 import me.valkeea.fishyaddons.util.text.FromText;
+import me.valkeea.fishyaddons.vconfig.annotation.VCListener;
+import me.valkeea.fishyaddons.vconfig.annotation.VCModule;
 import me.valkeea.fishyaddons.vconfig.api.BooleanKey;
 import me.valkeea.fishyaddons.vconfig.api.Config;
 import net.minecraft.ChatFormatting;
@@ -15,9 +17,12 @@ import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.ServerboundCustomClickActionPacket;
 
-public class NpcDialogue {
+@VCModule
+public final class NpcDialogue {
     private static final String TRAPPER = "\naccept the trapper's task to hunt the animal?";
-    private static final String SELECT = "select an option: [";
+    private static final String SELECT = "select an option: ";
+    private static final String DUAL_START = "[";
+    private static final String MULTI_START = "\n  ➜ [";
 
     private static final long BASE_DELAY = 650;
     private static final int RANDOM_DELAY_RANGE = 151;
@@ -27,12 +32,32 @@ public class NpcDialogue {
     private static final AtomicReference<ClickEvent.Custom> pendingCustom = new AtomicReference<>();
     private static final AtomicBoolean CANCELLED = new AtomicBoolean(false);
 
-    private NpcDialogue() {}
-    
-    public static void checkForCommands(Component message, String clean) {
-        if (!(clean.startsWith(SELECT) || clean.startsWith(TRAPPER))) return;
+    private static boolean multi;
+    private static boolean dual;
 
-        var option = findAcceptButton(message);
+    private NpcDialogue() {}
+
+    @VCListener({BooleanKey.ACCEPT_NPC, BooleanKey.ACCEPT_NPC_MULTI})
+    public static void refresh() {
+        dual = Config.get(BooleanKey.ACCEPT_NPC);
+        multi = Config.get(BooleanKey.ACCEPT_NPC_MULTI);
+    }
+
+    public static boolean isEnabled() {
+        return dual || multi;
+    }
+
+    private static boolean isCandidate(String clean) {
+        if (clean.startsWith(TRAPPER)) return dual;
+        if (!clean.startsWith(SELECT)) return false;
+        var s = clean.replaceFirst(SELECT, "");
+        return (dual && s.startsWith(DUAL_START)) || (multi && s.startsWith(MULTI_START));
+    }
+    
+    public static void checkForCommands(Component styled, String clean) {
+        if (!isCandidate(clean)) return;
+
+        var option = findAcceptButton(styled);
         if (option != null) {
 
             var runnable = FromText.findCommand(option);
@@ -40,7 +65,6 @@ public class NpcDialogue {
             var timeStamp = String.valueOf(TimeUnit.MILLISECONDS.toSeconds(System.currentTimeMillis()));
 
             if ((runnable != null)) {
-
                 pendingCommand = runnable;
                 pendingCustom.set(null);
                 CANCELLED.set(false);
@@ -53,7 +77,6 @@ public class NpcDialogue {
                 }, delay, runnable + "_" + timeStamp);
 
             } else if (custom != null) {
-                
                 pendingCommand = null;
                 pendingCustom.set(custom);
                 CANCELLED.set(false);
@@ -76,22 +99,17 @@ public class NpcDialogue {
         }
     }
 
-    private static Component findAcceptButton(Component text) {
-        if (text.getString().contains("[") &&
-            (text.getContents().toString().contains("§a") || FromText.findNodeWithColor(text, ChatFormatting.GREEN) != null)) {
-            return text;
+    private static Component findAcceptButton(Component msg) {
+        if (msg.getString().contains("[") &&
+            (msg.getContents().toString().contains("§a") ||
+            FromText.findNodeWithColor(msg, ChatFormatting.GREEN) != null)) {
+            return msg;
         }
 
-        for (var sibling : text.getSiblings()) {
-            var found = findAcceptButton(sibling);
-            if (found != null) {
-                return found;
-            }
+        for (var s : msg.getSiblings()) {
+            var found = findAcceptButton(s);
+            if (found != null) return found;
         }
         return null;
     }
-
-    public static boolean enabled() {
-        return Config.get(BooleanKey.ACCEPT_NPC);
-    }    
 }

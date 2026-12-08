@@ -65,6 +65,12 @@
       "prefix": "§{vista_blue}",
       "doubleHookPrefix": "§[snow]DOUBLE HOOK 🎣 ",
       "enabled": true
+    },
+    "hub": {
+      "priority": 95,
+      "prefix": "§{crystal_teal}",
+      "doubleHookPrefix": "§[mint]DOUBLE HOOK 🎣 ",
+      "enabled": true
     }
   },
   
@@ -163,6 +169,15 @@
       "category": "mythic",
       "emoji": "🐚",
       "customMessage": "§e§l§kA§r §l§3{emoji} §{bold}§[ancient]{name} §l§3{emoji} §e§l§kA§"
+    },
+    {
+      "id": "water_hydra",
+      "triggerText": "The Water Hydra has come to test your strength.",
+      "displayName": "Water Hydra",
+      "displayNamePlural": "two Water Hydras",
+      "category": "mythic",
+      "emoji": "🐲",
+      "customMessage": "§b§l§kA§r &{lapis}{emoji} §{bold}§[nebula]{name} §r&{lapis}{emoji} §b§l§kA§"
     },
     {
       "id": "silkbreeze",
@@ -271,15 +286,24 @@
       "category": "legendary",
       "emoji": "🛡️",
       "customMessage": "A {name}!"
-    },          
+    },
     {
-      "id": "water_hydra",
-      "triggerText": "The Water Hydra has come to test your strength.",
-      "displayName": "Water Hydra",
-      "displayNamePlural": "two Water Hydras",
+      "id": "hub_guardian",
+      "triggerText": "You've discovered a Hub Guardian of the sea.",
+      "displayName": "Hub Guardian",
+      "displayNamePlural": "two Hub Guardians",
+      "category": "legendary",
+      "emoji": "ᛥ",
+      "customMessage": "§5{emoji}§[sun] A {name} §5{emoji}"
+    },
+    {
+      "id": "outpost_protector",
+      "triggerText": "You have awoken the Outpost Protector, prepare for a battle!",
+      "displayName": "Outpost Protector",
+      "displayNamePlural": "two Outpost Protectors",
       "category": "epic",
-      "emoji": "🐲",
-      "customMessage": "A {name} emerged! {emoji}"
+      "emoji": "🗿",
+      "customMessage": "An {name}"
     },
     {
       "id": "ent",
@@ -583,9 +607,27 @@
       "triggerText": "Gross! A Sea Leech!",
       "displayName": "Sea Leech",
       "displayNamePlural": "two Sea Leeches",
-      "category": "water",
+      "category": "hub",
       "emoji": "🪱",
       "customMessage": "Ew, a {name}!"
+    },
+    {
+      "id": "sea_walker",
+      "triggerText": "You caught a Sea Walker.",
+      "displayName": "Sea Walker",
+      "displayNamePlural": "two Sea Walkers",
+      "category": "hub",
+      "emoji": "🚶",
+      "customMessage": "A {name}!"
+    },
+    {
+      "id": "sea_archer",
+      "triggerText": "You reeled in a Sea Archer.",
+      "displayName": "Sea Archer",
+      "displayNamePlural": "two Sea Archers",
+      "category": "hub",
+      "emoji": "🏹",
+      "customMessage": "A {name}!"
     },
     {
       "id": "sea_guardian",
@@ -615,30 +657,12 @@
       "customMessage": "An {name}!"
     },
     {
-      "id": "sea_walker",
-      "triggerText": "You caught a Sea Walker.",
-      "displayName": "Sea Walker",
-      "displayNamePlural": "two Sea Walkers",
-      "category": "water",
-      "emoji": "🚶",
-      "customMessage": "A {name}!"
-    },
-    {
       "id": "rider_of_the_deep",
       "triggerText": "The Rider of the Deep has emerged.",
       "displayName": "Rider of the Deep",
       "displayNamePlural": "two Riders of the Deep",
       "category": "water",
       "emoji": "🏇",
-      "customMessage": "A {name}!"
-    },
-    {
-      "id": "sea_archer",
-      "triggerText": "You reeled in a Sea Archer.",
-      "displayName": "Sea Archer",
-      "displayNamePlural": "two Sea Archers",
-      "category": "water",
-      "emoji": "🏹",
       "customMessage": "A {name}!"
     },
     {

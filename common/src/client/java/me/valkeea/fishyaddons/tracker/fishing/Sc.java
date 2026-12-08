@@ -33,6 +33,8 @@ public class Sc {
     public static final String ISOPOD = "giant_isopod";
     public static final String SILKBREEZE = "silkbreeze";
     public static final String TORRID = "torrid";
+    public static final String HUB_GUARDIAN = "hub_guardian";
+    public static final String OUTPOST_PROTECTOR = "outpost_protector";
 
     public static String genAreaKey(String creature) {
         String baseKey = creature.toLowerCase().replaceAll("§[0-9a-fk-or]", "").replaceAll("[^a-z0-9_]", "_");

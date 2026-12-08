@@ -9,6 +9,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -62,7 +63,7 @@ public class RuleFactory {
         ) {}
     }
 
-    private static final String[] DH_TRIGGERS = new String[] {
+    private static final String[] DH_TRIGGERS = {
         "It's a Double Hook!",
         "It's a Double Hook! Woot woot!"
     };
@@ -121,7 +122,6 @@ public class RuleFactory {
             recreated = true;
         } catch (Exception e) {
             System.err.println("[FishyAddons] Failed to copy sea_creatures.json: " + e.getMessage());
-            e.printStackTrace();
         }
     }
 
@@ -143,14 +143,10 @@ public class RuleFactory {
             }
 
             boolean updated = checkForMerges(assetData, userData);
-
-            if (updated) {
-                writeUpdatedConfig(targetPath, userData);
-            }
+            if (updated) writeUpdatedConfig(targetPath, userData);
 
         } catch (Exception e) {
             System.err.println("[FishyAddons] Failed to update sea_creatures.json: " + e.getMessage());
-            e.printStackTrace();
         }
     }
     
@@ -186,45 +182,32 @@ public class RuleFactory {
     }
 
     private static boolean checkForUpdates(SeaCreatureData assetData, SeaCreatureData userData) {
-        boolean updated = false;
-
-        if (userData.creatures.removeIf(c -> c.id.equals("sea_guardian") || c.id.equals("night_squid"))) {
-            updated = true;
-        }
+        String[] changedToHub = {"sea_leech", "sea_walker", "sea_archer"};
+        
+        boolean updated = userData.creatures.removeIf(sc ->
+            sc.id.equals("deep_sea_protector") || sc.id.equals("sea_guardian"));
 
         for (int i = 0; i < userData.creatures.size(); i++) {
             var sc = userData.creatures.get(i);
-            if (sc.id.equals(Sc.THUNDER) && !sc.category.equals("legendary")) {
-                userData.creatures.set(i, new SeaCreatureData.CreatureConfig(
-                    sc.id,
-                    sc.triggerText,
-                    sc.displayName,
-                    sc.displayNamePlural,
-                    "legendary",
-                    sc.emoji,
-                    sc.customMessage
-                ));
+            if ((sc.id.equals(Sc.WATER_HYDRA) && !sc.category.equals("mythic"))) {
+                var newSc = assetData.creatures.stream()
+                        .filter(c -> c.id.equals(Sc.WATER_HYDRA))
+                        .findFirst()
+                        .orElse(sc);
+                userData.creatures.set(i, newSc);
                 updated = true;
 
-            } else if (sc.id.equals(Sc.GRIM_REAPER) && !sc.category.equals("mythic")) {
-                var assetSc = assetData.creatures.stream()
-                    .filter(e -> e.id.equals(Sc.GRIM_REAPER))
-                    .findFirst()
-                    .orElse(null);
+            } else if (Arrays.asList(changedToHub).contains(sc.id) && !sc.category.equals("hub")) {
+                var updatedSc = new SeaCreatureData.CreatureConfig(
+                        sc.id, sc.triggerText, sc.displayName,
+                        sc.displayNamePlural, "hub",
+                        sc.emoji, sc.customMessage
+                );
 
-                userData.creatures.set(i, new SeaCreatureData.CreatureConfig(
-                    sc.id,
-                    sc.triggerText,
-                    sc.displayName,
-                    sc.displayNamePlural,
-                    "mythic",
-                    sc.emoji,
-                    assetSc != null ? assetSc.customMessage : sc.customMessage
-                ));
+                userData.creatures.set(i, updatedSc);
                 updated = true;
             }
         }
-
         return updated;
     }
     
@@ -308,7 +291,6 @@ public class RuleFactory {
 
         } catch (Exception e) {
             System.err.println("[FishyAddons] Failed to load sea creature data: " + e.getMessage());
-            e.printStackTrace();
         }
         return null;
     }
@@ -333,7 +315,6 @@ public class RuleFactory {
                 }
             } catch (Exception e) {
                 System.err.println("[FishyAddons] Failed to load sea creature data from config: " + e.getMessage());
-                e.printStackTrace();
                 corrupted = true;
             }
         }

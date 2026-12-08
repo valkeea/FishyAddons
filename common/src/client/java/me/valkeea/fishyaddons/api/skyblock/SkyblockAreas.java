@@ -13,7 +13,7 @@ public class SkyblockAreas {
         DH("dungeon_hub"),
         CH("crystal_hollows"),
         DEEP("deep_caverns"),
-        GOLD_MINE("gold_mine"),
+        GOLEMFORGE("golemforge"),
         DM("dwarven_mines"),
         END("the_end"),
         FI("the_farming_islands"),

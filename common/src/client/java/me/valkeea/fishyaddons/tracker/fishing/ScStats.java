@@ -355,7 +355,7 @@ public class ScStats {
         var isCi = currentArea.key().startsWith(CRIMSON_PREFIX);
 
         if (!validAreas.contains(currentArea) && !isCi && !isHotspot) {
-            sb.append("§b" + currentArea.displayName() + "§c(Invalid Area)");
+            sb.append("§b" + currentArea.displayName() + " §c(Invalid)");
             FishyNotis.send(Component.literal(sb.toString()));
             return;
         }

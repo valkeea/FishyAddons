@@ -48,9 +48,11 @@ public class SpawnData {
         new SpawnZone(Island.PARK, -485, -481, null, null, -43, -40),
         new SpawnZone(Island.PARK, -266, -264, null, null, -19, -16),
         new SpawnZone(Island.PARK, -468, -465, null, null, -34, -32),
+        new SpawnZone(Island.PARK, -396, -394, 95, 97, -64, -61),
         // Galatea
         new SpawnZone(Island.GAL, -549, -541, 106, 110, -28, -21),
         new SpawnZone(Island.GAL, -645, -643, null, null, 1, 3),
+        new SpawnZone(Island.GAL, -703, -700, 81, 83, 4, 7),
         // Spider's Den
         new SpawnZone(Island.DEN, -357, -353, 85, 90, -349, -345),
         new SpawnZone(Island.DEN, -203, -200, 82, 84, -235, -231),
@@ -64,10 +66,10 @@ public class SpawnData {
         // Rift
         new SpawnZone(Island.RIFT, -47, -40, 120, 125, 66, 72),
         // Deep Caverns
-        new SpawnZone(Island.DEEP, 3, 5, 156, 158, 84, 86),
-        // Gold Mine
-        new SpawnZone(Island.GOLD_MINE, -9, -7, 67, 69, -394, -392),
-        new SpawnZone(Island.GOLD_MINE, -5, -3, 73, 75, -279, -276),
+        new SpawnZone(Island.DEEP, -29, -27, 108, 110, -388, -386),
+        // Golemforge
+        new SpawnZone(Island.GOLEMFORGE, -8, -6, 70, 72, -241, -238),
+        new SpawnZone(Island.GOLEMFORGE, -12, -10, 90, 92, -315, -313),
         // Lotus Atoll
         new SpawnZone(Island.LOTUS, -17, -14, 70, 72, -1, 3),
         // Torrhus Canyon
@@ -92,26 +94,8 @@ public class SpawnData {
             .ifPresent(zone -> SkyblockAreas.setIsland(zone.name));   
     }
 
-    private static class SpawnZone {
-        private final Island name;
-        private final int x1;
-        private final int x2;
-        private final Integer y1;
-        private final Integer y2;
-        private final int z1;
-        private final int z2;
-
-        private SpawnZone(Island name, int x1, int x2, Integer y1, Integer y2, int z1, int z2) {
-            this.name = name;
-            this.x1 = x1;
-            this.x2 = x2;
-            this.y1 = y1;
-            this.y2 = y2;
-            this.z1 = z1;
-            this.z2 = z2;
-        }
-
-        private boolean matches(int x, int y, int z) {
+    private record SpawnZone(Island name, int x1, int x2, Integer y1, Integer y2, int z1, int z2) {
+        boolean matches(int x, int y, int z) {
             boolean xMatch = x >= Math.min(x1, x2) && x <= Math.max(x1, x2);
             boolean zMatch = z >= Math.min(z1, z2) && z <= Math.max(z1, z2);
             boolean yMatch = (y1 == null || y2 == null) || (y >= Math.min(y1, y2) && y <= Math.max(y1, y2));

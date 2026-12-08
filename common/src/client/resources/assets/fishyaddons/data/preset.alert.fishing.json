@@ -91,7 +91,25 @@
   },
   "The Water Hydra has come to test your strength.": {
     "msg": "",
-    "onscreen": "§{vista_blue}🐲 §{purple}Water Hydra §{vista_blue}🐲",
+    "onscreen": "§b§l§kA§r &{lapis}🐲 §{bold}§[nebula]Water Hydra §r&{lapis}🐲 §b§l§kA§",
+    "color": 1.5649516E7,
+    "soundId": "",
+    "volume": 1.0,
+    "toggled": true,
+    "startsWith": true
+  },
+  "You've discovered a Hub Guardian of the sea.": {
+    "msg": "",
+    "onscreen": "§5ᛥ §[sun]Hub Guardian §5ᛥ",
+    "color": 1.5649516E7,
+    "soundId": "",
+    "volume": 1.0,
+    "toggled": true,
+    "startsWith": true
+  },
+  "You have awoken the Outpost Protector, prepare for a battle!": {
+    "msg": "",
+    "onscreen": "§7🗿 §{purple}Outpost Protector §7🗿",
     "color": 1.5649516E7,
     "soundId": "",
     "volume": 1.0,

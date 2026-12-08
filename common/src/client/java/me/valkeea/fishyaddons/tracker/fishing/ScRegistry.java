@@ -2,7 +2,6 @@ package me.valkeea.fishyaddons.tracker.fishing;
 
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,7 +23,6 @@ public class ScRegistry {
     private List<String> checked = new ArrayList<>();
     
     private String lastConditionsHash = "";
-    private Map<String, Boolean> conditionCache = new HashMap<>();
     
     // Area constants
     private static final Island ANY = Island.DEF;
@@ -122,13 +120,6 @@ public class ScRegistry {
                 try { 
                     return ActivityMonitor.getInstance().isActive(Currently.SHARK);
                 } catch (Exception _) { return false; }
-            });            
-
-        var basic = new SpawnRequirement("basic_island", 
-            () -> {
-                try {
-                    return ScStats.getArea().isBasic();
-                } catch (Exception _) { return true; }
             });
             
         var water = new SpawnRequirement("water", 
@@ -211,6 +202,17 @@ public class ScRegistry {
 
         registerCreature(Sc.CAPTAIN, "§5Drowned Captain", 
             Set.of(Island.LOTUS), List.of(always), true);
+            
+        // Hub
+        
+        registerCreature(Sc.WATER_HYDRA, "§dWater Hydra", 
+            Set.of(Island.HUB), List.of(always), true);
+
+        registerCreature(Sc.HUB_GUARDIAN, "§6Hub Guardian", 
+            Set.of(Island.HUB), List.of(always), true);
+
+        registerCreature(Sc.OUTPOST_PROTECTOR, "§5Outpost Protector", 
+            Set.of(Island.HUB), List.of(always), true);
         
         // Special conditions 
         registerCreature(Sc.TIKI, "§dWiki Tiki", 
@@ -223,10 +225,7 @@ public class ScRegistry {
             Set.of(ANY), List.of(isSpooky, water), true);
 
         registerCreature(Sc.GW, "§6Great White Shark", 
-            Set.of(ANY), List.of(isShark, water), true);
-
-        registerCreature(Sc.WATER_HYDRA, "§5Water Hydra", 
-            Set.of(ANY), List.of(basic, water), true);            
+            Set.of(ANY), List.of(isShark, water), true);           
     }
 
     private void registerCreature(String id, String displayName, Set<Island> validAreas, 
@@ -325,6 +324,5 @@ public class ScRegistry {
         lastArea = Island.NA;
         lastConditionsHash = "";
         checked.clear();
-        conditionCache.clear();
     }
 }

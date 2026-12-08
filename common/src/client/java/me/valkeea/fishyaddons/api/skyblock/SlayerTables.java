@@ -47,23 +47,24 @@ public class SlayerTables {
     static {
 
         SPAWN_XP.put(SlayerType.WOLF, new int[]{
-            207,
-            496,
-            1210,
-            2420
+            750,
+            2000,
+            5000,
+            10000,
+            20000
         });
 
         SPAWN_XP.put(SlayerType.ZOMBIE, new int[]{
-            150,
-            1140,
-            2400,
-            4800,
-            7200
+            100,
+            1000,
+            2500,
+            5000,
+            10000
         });
 
         SPAWN_XP.put(SlayerType.SPIDER, new int[]{
             250,
-            750,
+            650,
             1500,
             3000,
             10000
@@ -77,10 +78,10 @@ public class SlayerTables {
         });
 
         SPAWN_XP.put(SlayerType.BLAZE, new int[]{
-            5600,
-            13400,
-            16800,
-            33600
+            6000,
+            10000,
+            14000,
+            28000
         });
 
         SPAWN_XP.put(SlayerType.VAMPIRE, new int[]{

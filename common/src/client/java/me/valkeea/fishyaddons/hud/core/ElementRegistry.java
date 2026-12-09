@@ -6,19 +6,10 @@ import java.util.List;
 import me.valkeea.fishyaddons.event.impl.FaEvents;
 import me.valkeea.fishyaddons.feature.qol.ItemSearchOverlay;
 import me.valkeea.fishyaddons.hud.base.InteractiveHudElement;
-import me.valkeea.fishyaddons.hud.elements.custom.HealthDisplay;
-import me.valkeea.fishyaddons.hud.elements.custom.InfoDisplay;
-import me.valkeea.fishyaddons.hud.elements.custom.ScDisplay;
-import me.valkeea.fishyaddons.hud.elements.custom.SkillXpDisplay;
-import me.valkeea.fishyaddons.hud.elements.interactive.CollectionDisplay;
-import me.valkeea.fishyaddons.hud.elements.interactive.CritterDisplay;
-import me.valkeea.fishyaddons.hud.elements.interactive.ProfitDisplay;
-import me.valkeea.fishyaddons.hud.elements.segmented.EffectDisplay;
-import me.valkeea.fishyaddons.hud.elements.segmented.NetworkDisplay;
-import me.valkeea.fishyaddons.hud.elements.segmented.TimerDisplay;
-import me.valkeea.fishyaddons.hud.elements.simple.CakeDisplay;
-import me.valkeea.fishyaddons.hud.elements.simple.PetDisplay;
-import me.valkeea.fishyaddons.hud.elements.simple.TitleDisplay;
+import me.valkeea.fishyaddons.hud.elements.custom.*;
+import me.valkeea.fishyaddons.hud.elements.interactive.*;
+import me.valkeea.fishyaddons.hud.elements.segmented.*;
+import me.valkeea.fishyaddons.hud.elements.simple.*;
 import me.valkeea.fishyaddons.hud.ui.EqDisplay;
 import me.valkeea.fishyaddons.hud.ui.SearchHudElement;
 import me.valkeea.fishyaddons.hud.ui.UIFeedback;
@@ -69,6 +60,7 @@ public class ElementRegistry {
         register(new EffectDisplay());
         register(new SkillXpDisplay());
         register(new HealthDisplay());
+        register(new CultDisplay());
 
         register(CollectionDisplay.getInstance());
         register(ProfitDisplay.getInstance());
@@ -79,7 +71,6 @@ public class ElementRegistry {
         register(CritterDisplay.getInstance());
 
         FaEvents.HUD_RENDER.register(event -> {
-
             if (ScreenRenderContext.isInEditMode()) return;
             
             for (HudElement e : ELEMENTS) {

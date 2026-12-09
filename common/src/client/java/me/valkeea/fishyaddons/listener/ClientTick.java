@@ -4,11 +4,11 @@ import me.valkeea.fishyaddons.api.skyblock.IslandRegion;
 import me.valkeea.fishyaddons.feature.qol.NetworkMetrics;
 import me.valkeea.fishyaddons.feature.skyblock.CatchAlert;
 import me.valkeea.fishyaddons.feature.skyblock.timer.ChatTimers;
+import me.valkeea.fishyaddons.feature.skyblock.timer.StarCult;
 import me.valkeea.fishyaddons.tracker.SafariStats;
 import me.valkeea.fishyaddons.tracker.SkillTracker;
 import me.valkeea.fishyaddons.tracker.collection.CollectionTracker;
 import me.valkeea.fishyaddons.tracker.monitoring.ActivityMonitor;
-import me.valkeea.fishyaddons.tracker.profit.InventoryTracker;
 import me.valkeea.fishyaddons.util.ModInfo;
 import me.valkeea.fishyaddons.util.NearbyEntities;
 import me.valkeea.fishyaddons.util.ServerCommand;
@@ -30,6 +30,8 @@ public class ClientTick {
             if (time % 40 == 0 && NetworkMetrics.isOn()) {
                 NetworkMetrics.send();
             }
+
+            if (time % 20 == 0) StarCult.tick();            
             
             if (time % 10 == 0 && ChatTimers.getInstance().isBeaconAlarmOn()) {
                 ChatTimers.getInstance().checkTimerAlert();
@@ -43,7 +45,6 @@ public class ClientTick {
             ModInfo.tick();
 
             if (CollectionTracker.isEnabled()) CollectionTracker.tick();
-            if (time % 600 == 0) InventoryTracker.cleanup();
         });
     }    
 }

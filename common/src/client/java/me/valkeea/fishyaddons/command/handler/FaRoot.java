@@ -13,6 +13,7 @@ import me.valkeea.fishyaddons.command.EnumArgumentType;
 import me.valkeea.fishyaddons.command.GatedGreedyString;
 import me.valkeea.fishyaddons.feature.qol.NetworkMetrics;
 import me.valkeea.fishyaddons.feature.skyblock.WeatherTracker;
+import me.valkeea.fishyaddons.feature.skyblock.timer.StarCult;
 import me.valkeea.fishyaddons.feature.waypoints.NpcLocation;
 import me.valkeea.fishyaddons.feature.waypoints.NpcWaypoints;
 import me.valkeea.fishyaddons.feature.waypoints.TempWaypoint;
@@ -56,7 +57,8 @@ public class FaRoot implements CommandHandler {
             .then(dianaCommand())
             .then(skillCommand())
             .then(slayerCommand())
-            .then(npcCommand());
+            .then(npcCommand())
+            .then(starCultCommand());
     }
 
 
@@ -138,6 +140,13 @@ public class FaRoot implements CommandHandler {
         });
     }
 
+    private static LiteralArgumentBuilder<FabricClientCommandSource> starCultCommand() {
+        return literal("starcult").executes(ctx -> {
+            StarCult.send();
+            return 1;
+        });
+    }
+
     // --- Complex ---
 
     private static LiteralArgumentBuilder<FabricClientCommandSource> rainCommand() {
@@ -171,14 +180,25 @@ public class FaRoot implements CommandHandler {
         });
     }
 
+    private static final String SCGUIDE1 = """
+    §3To replace the 3 placeholder sounds:
+    §81 §7In any resource pack, create a folder structure: §bfishyaddons/sounds/custom/
+    §82 §7Place your .ogg files inside 'custom'
+    §83 §7Then name them as: §bfishyaddons_1§7, §bfishyaddons_2§7, §bfishyaddons_3
+    §3You can also replace any vanilla sound if they dont affect gameplay!""";
+
+    private static final String SCGUIDE2 = """
+    §lUsage:"
+    §3/fa fishyaddons sc sounds §8- §7Instructions to replace placeholder sounds
+    §3/fa fishyaddons sc since §8- §7Stats for 'sc since x' in the current island
+    §3/fa fishyaddons sc rng §8- §7Catch % for all rare scs
+    §3/fa fishyaddons sc <name> §8- §7Data summary for a specific sc""";
+
+
     private static LiteralArgumentBuilder<FabricClientCommandSource> fishCommand() {
         return literal("sc").then(literal("sounds")
         .executes(ctx -> {
-            FishyNotis.themed("""
-                §3To replace the 3 placeholder sounds:
-                §81 §7In any resource pack, create a folder structure: §bfishyaddons/sounds/custom/
-                §82 §7Place your .ogg files inside 'custom'
-                §83 §7Then name them as: §bfishyaddons_1§7, §bfishyaddons_2§7, §bfishyaddons_3""");
+            FishyNotis.themed(SCGUIDE1);
             return 1;
         }))
         .then(literal("since")
@@ -198,12 +218,7 @@ public class FaRoot implements CommandHandler {
             return 1;
         }))
         .executes(ctx -> {
-            FishyNotis.themed("""
-                §lUsage:"
-                §3/fa fishyaddons sc sounds §8- §7Instructions to replace placeholder sounds
-                §3/fa fishyaddons sc since §8- §7Stats for 'sc since x' in the current island
-                §3/fa fishyaddons sc rng §8- §7Catch % for all rare scs
-                §3/fa fishyaddons sc <name> §8- §7Data summary for a specific sc""");
+            FishyNotis.themed(SCGUIDE2);
             return 1;
         });
     }

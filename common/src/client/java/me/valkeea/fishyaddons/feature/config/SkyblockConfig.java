@@ -303,11 +303,15 @@ public class SkyblockConfig {
     @UIHudRedirect
     private static boolean tempEffects;
 
-    private static final String ALARMS = "Alarms";
+    private static final String ALARMS = "*Alarms*";
 
     @UIContainer(
         name = ALARMS,
-        description = "Foraging *Beacon* minigame alarm."
+        description = {
+            "Notifications for Foraging Beacon cooldown and ",
+            "Star Cult meetings."
+        },
+        tooltip = "/fa starcult"
     )
     private static final boolean ALARM_SETTINGS = false;
 
@@ -329,6 +333,25 @@ public class SkyblockConfig {
     )
     @UIHudRedirect
     private static boolean hudTimerEnabled;
+
+    @UIToggle(
+        key = BooleanKey.CULT_ALARM,
+        name = "Star Cult Notifications",
+        description = "Notifies you when a Star Cult meeting starts.",
+        parent = ALARMS,
+        subcategory = "star cult timer"
+    )
+    private static boolean cultNoti;
+
+    @UIToggle(
+        key = BooleanKey.CULT_TIMER,
+        name = "Star Cult Timer",
+        description = "Enables a HUD timer for active Star Cult meetings.",
+        parent = ALARMS,
+        subcategory = "star cult timer"
+    )
+    @UIHudRedirect
+    private static boolean cultTimer;
 
     @UIToggle(
         key = BooleanKey.CLEAN_HYPE,

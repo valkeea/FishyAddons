@@ -6,6 +6,7 @@ import java.util.stream.Collectors;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.tree.CommandNode;
 
 import me.valkeea.fishyaddons.command.handler.CommandHandler;
@@ -18,6 +19,7 @@ import me.valkeea.fishyaddons.vconfig.ui.screen.VCState;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
+import net.minecraft.network.chat.Component;
 
 public class CmdManager {
     private CmdManager() {}
@@ -34,6 +36,7 @@ public class CmdManager {
             registerHandlerCommand(dispatcher, PROFIT_HANDLER);
             registerHandlerCommand(dispatcher, GUARD_HANDLER);
             registerHandlerCommand(dispatcher, WAYPOINT_HANDLER);
+            registerCallback(dispatcher, "fa_callback");
         });
     }
     
@@ -71,6 +74,23 @@ public class CmdManager {
         dispatcher.register(builder);
     }
 
+    private static void registerCallback(CommandDispatcher<FabricClientCommandSource> dispatcher, String root) {
+        dispatcher.register(ClientCommands.literal("fa_callback")
+            .then(ClientCommands.argument("id", StringArgumentType.word())
+                .then(ClientCommands.literal("yes").executes(ctx -> confirm(ctx, true)))
+                .then(ClientCommands.literal("no").executes(ctx -> confirm(ctx, false))
+            )));
+    }
+
+    private static int confirm(CommandContext<FabricClientCommandSource> ctx, boolean accepted) {
+        var id = StringArgumentType.getString(ctx, "id");
+        if (!ChatConfirmations.respond(id, accepted)) {
+            ctx.getSource().sendFeedback(Component.literal("Invalid or expired confirmation ID."));
+            return 0;
+        }
+        return 1;
+    }
+
     /** Registers a command handler's commands under its root names.*/
     private static void registerHandlerCommand(
         CommandDispatcher<FabricClientCommandSource> dispatcher,
@@ -92,5 +112,5 @@ public class CmdManager {
         var builder = ClientCommands.literal(rootLiteral);
         handler.register(builder);
         return builder;
-    }    
+    }
 }

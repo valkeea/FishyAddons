@@ -12,6 +12,7 @@ import me.valkeea.fishyaddons.vconfig.config.impl.ItemConfig;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextColor;
 
@@ -95,14 +96,19 @@ public class CmdHelper {
         return null;
     }
 
-    public static void sendClickable(String onAccept, String onDecline) {
+    public static void confirmation(String id) {
         var mc = Minecraft.getInstance();
         if (mc.player == null) return;
+        
         var yes = Component.literal("[Yes]")
-            .withStyle(style -> style.withClickEvent(new net.minecraft.network.chat.ClickEvent.RunCommand(onAccept)).withColor(0xFFCCFFCC));
+            .withStyle(s -> s.withClickEvent(new ClickEvent.RunCommand("/fa_callback " + id + " yes"))
+            .withColor(0xFFCCFFCC));
         var no = Component.literal("[No]")
-            .withStyle(style -> style.withClickEvent(new net.minecraft.network.chat.ClickEvent.RunCommand(onDecline)).withColor(0xFFFF8080));
-        FishyNotis.alert(Component.literal(" ").append(yes).append(Component.literal(" ")).append(no));
+            .withStyle(s -> s.withClickEvent(new ClickEvent.RunCommand("/fa_callback " + id + " no"))
+            .withColor(0xFFFF8080));
+
+        FishyNotis.alert(Component.literal(" ")
+            .append(yes).append(Component.literal(" ")).append(no));
     }
     
     public static int checkGUI() {

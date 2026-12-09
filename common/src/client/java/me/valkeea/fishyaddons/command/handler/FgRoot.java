@@ -3,6 +3,7 @@ package me.valkeea.fishyaddons.command.handler;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 
+import me.valkeea.fishyaddons.command.ChatConfirmations;
 import me.valkeea.fishyaddons.command.CmdHelper;
 import me.valkeea.fishyaddons.feature.item.safeguard.FGUtil;
 import me.valkeea.fishyaddons.tool.ItemData;
@@ -16,7 +17,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 
-public class FgRoot implements CommandHandler {
+public final class FgRoot implements CommandHandler {
     
     @Override
     public String[] getRootNames() {
@@ -30,8 +31,6 @@ public class FgRoot implements CommandHandler {
             .then(removeCmd())
             .then(listCmd())
             .then(clearCmd())
-            .then(confirmClearCmd())
-            .then(cancelClearCmd())
             .then(helpCmd())
             .executes(ctx -> {
                 VCState.setSearchTo("safeguard");
@@ -39,10 +38,6 @@ public class FgRoot implements CommandHandler {
                 return 1;
             });
     }
-
-    private static class CmdChat {
-        static boolean pendingClear = false;
-    }    
     
     private static LiteralArgumentBuilder<FabricClientCommandSource> addCmd() {
         return ClientCommands.literal("add")
@@ -112,32 +107,16 @@ public class FgRoot implements CommandHandler {
     private static LiteralArgumentBuilder<FabricClientCommandSource> clearCmd() {
         return ClientCommands.literal("clear")
         .executes(ctx -> {
-            if (!CmdChat.pendingClear) {
-                CmdChat.pendingClear = true;
-                FishyNotis.send("Are you SURE you want to clear all protected items?");
-                CmdHelper.sendClickable("/fa guard confirmclear", "/fa guard cancelclear");
-            } else {
-                FishyNotis.warn("Please respond to the confirmation prompt for: /fa guard clear.");
-            }
-            return 1;
-        });
-    }
-
-    private static LiteralArgumentBuilder<FabricClientCommandSource> confirmClearCmd() {
-        return ClientCommands.literal("confirmclear")
-        .executes(ctx -> {
-            ItemConfig.clearAll();
-            FishyNotis.send("All protected items have been cleared.");
-            CmdChat.pendingClear = false;
-            return 1;
-        });
-    }
-
-    private static LiteralArgumentBuilder<FabricClientCommandSource> cancelClearCmd() {
-        return ClientCommands.literal("cancelclear")
-        .executes(ctx -> {
-            FishyNotis.notice("/fa guard clear was canceled.");
-            CmdChat.pendingClear = false;
+            FishyNotis.send("Are you SURE you want to clear all protected items?");
+            String id = ChatConfirmations.register(accepted -> {
+                if (!accepted) {
+                    FishyNotis.notice("Clear all protected items was canceled.");
+                } else {
+                    ItemConfig.clearAll();
+                    FishyNotis.themed("All protected items have been cleared.");
+                }
+            });
+            CmdHelper.confirmation(id);
             return 1;
         });
     }

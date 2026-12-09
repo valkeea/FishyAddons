@@ -22,7 +22,7 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 
 public class FilterRules extends DynamicListScreen {
-    private static final String TITLE_TEXT = "─ α Chat Filter Rules α ─";
+    private static final String TITLE_TEXT = "─ \u03b1 Chat Filter Rules \u03b1 ─";
     private static final int BTNW = 40;
     private static final int DELBTNW = 20;
     private static final int FIELDW = 450;
@@ -200,7 +200,7 @@ public class FilterRules extends DynamicListScreen {
                 list.styled("🗑", Colors.DISABLED_GREY),
                 b -> delete()
             );
-            del.setTooltip(Tooltip.create(styled("Delete Alert", Colors.DISABLED_GREY)));
+            del.setTooltip(Tooltip.create(styled("Delete Rule", Colors.DISABLED_GREY)));
             widgets.add(del);
             
             boolean toggled = data.isEnabled();
@@ -225,7 +225,10 @@ public class FilterRules extends DynamicListScreen {
         }
 
         Tooltip getDataTooltip() {
-            var out = Component.literal("§7Override: ").append(Enhancer.parseFormattedText(data.getReplacement()));
+            var override = data.getReplacement().isBlank()
+                ? Component.literal("§8Removed")
+                : Enhancer.parseFormattedText(data.getReplacement());
+            var out = Component.literal("§7Override: ").append(override);
             var tt = Component.literal("§7Match:§8 " + getInput() + "\n").append(out).append(text(
                 "\n§7Enabled:§8 " + (data.isEnabled() ? "Yes" : "No")
                 + (data.requireFullMatch() ? "\n Exact Match" : "\nMatched Anywhere")));
@@ -276,9 +279,12 @@ public class FilterRules extends DynamicListScreen {
         @Override public Map<String, Rule> getConfig() { return FilterConfig.getUserCreatedRules();}
         @Override public boolean isEntryToggled(String key) { return FilterConfig.isRuleEnabled(key);}
         @Override public void toggleEntry(String key, boolean toggled) { FilterConfig.toggleUserRule(key);}
-        @Override public void setEntry(String key, Rule v) { FilterConfig.setUserRule(key, v);}
         @Override public void removeEntry(String key) { FilterConfig.removeUserRule(key);}
-        @Override public void onRefresh() {/**No-op */}
+        @Override public void onRefresh() {/**No-op */}        
+        @Override public void setEntry(String key, Rule v) { 
+            v.setSearchText(key);
+            FilterConfig.setUserRule(key, v);
+        }
 
         @Override
         protected Entry<Rule> createNewEntry(String in, Rule out, boolean isNew) {
@@ -299,6 +305,8 @@ public class FilterRules extends DynamicListScreen {
         }
 
         @Override public String getAddButtonText() { return "+ New Rule";}
-        @Override public Rule getDefaultOutput() { return new Rule();}
+        @Override public Rule getDefaultOutput() { return new Rule(
+            "", "", 40, true, true
+        );}
     }
 }

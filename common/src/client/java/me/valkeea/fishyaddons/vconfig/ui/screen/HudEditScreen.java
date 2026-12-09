@@ -12,11 +12,11 @@ import me.valkeea.fishyaddons.hud.elements.simple.TitleDisplay;
 import me.valkeea.fishyaddons.hud.ui.UIFeedback;
 import me.valkeea.fishyaddons.tool.FishyMode;
 import me.valkeea.fishyaddons.ui.GuiUtil;
+import me.valkeea.fishyaddons.ui.element.ChoicePopup;
 import me.valkeea.fishyaddons.ui.list.ChatAlerts;
 import me.valkeea.fishyaddons.vconfig.api.BooleanKey;
 import me.valkeea.fishyaddons.vconfig.api.Config;
 import me.valkeea.fishyaddons.vconfig.ui.widget.FaButton;
-import me.valkeea.fishyaddons.vconfig.ui.widget.VCPopup;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -29,7 +29,7 @@ public class HudEditScreen extends Screen {
     private final String targetElementName;   
      
     private Screen parent;
-    private VCPopup popup = null;
+    private ChoicePopup popup = null;
     private HudElement dragging = null;
     private HudElement selectedElement = null;
     private FaButton outlineBtn;
@@ -68,6 +68,10 @@ public class HudEditScreen extends Screen {
 
         addResets(y, w, h);
         addButtons(y, w, h);
+
+        if (popup != null) {
+            this.addRenderableWidget(popup);
+        }
     }
 
     private void addResets(int y, int w, int h) {
@@ -182,19 +186,7 @@ public class HudEditScreen extends Screen {
                 }
                 if (!e.hasCosmetics()) return;
                 if (e instanceof TitleDisplay) {
-                    this.popup = new VCPopup(
-                        Component.literal("Alert color is set in the alert editor!"),
-                        "Back", () -> {
-                            McApi.setScreen(this);
-                            this.popup = null;
-                        },
-                        "GO", () -> {
-                            McApi.setScreen(new ChatAlerts());
-                            this.popup = null;
-                        },
-                        1.0f
-                    );
-                    this.popup.init(this.font, this.width, this.height);
+                    setPopup();
                     return;
                 }
 
@@ -210,9 +202,29 @@ public class HudEditScreen extends Screen {
         addRenderableWidget(colorBtn);
     }
 
+    private void setPopup() {
+        popup = new ChoicePopup(
+            "This color is set for each alert" +
+            "\n in their own editor!",
+            Component.literal("Back"),
+            Component.literal("GO"),
+            () -> this.removePopup(),
+            () -> McApi.setScreen(new ChatAlerts()),
+            null, this
+        );
+        this.addRenderableWidget(popup);
+        this.setFocused(popup);
+    }
+
+    public void removePopup() {
+        if (popup != null) {
+            this.removeWidget(popup);
+            popup = null;
+        }
+    }
+
     @Override
     public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
-        if (popup != null && popup.mouseClicked(click)) return true;
 
         var mc = Minecraft.getInstance();
         for (HudElement e : ElementRegistry.getConfigurable()) {
@@ -307,10 +319,6 @@ public class HudEditScreen extends Screen {
         updateButtons();
 
         super.extractRenderState(context, mouseX, mouseY, delta);
-
-        if (popup != null) {
-            popup.render(context, this.font, mouseX, mouseY, delta);
-        }
 
         String globalText = "All Elements";
         String helpText = "Select an element to edit";

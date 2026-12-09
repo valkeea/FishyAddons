@@ -7,6 +7,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import me.valkeea.fishyaddons.compat.McApi;
 import me.valkeea.fishyaddons.feature.qol.ChatAlert;
 import me.valkeea.fishyaddons.tool.PlaySound;
+import me.valkeea.fishyaddons.ui.element.ChoicePopup;
 import me.valkeea.fishyaddons.ui.element.SoundSearchMenu;
 import me.valkeea.fishyaddons.ui.element.TextFormatMenu;
 import me.valkeea.fishyaddons.util.text.Enhancer;
@@ -19,12 +20,12 @@ import me.valkeea.fishyaddons.vconfig.ui.screen.AdjustedScreen;
 import me.valkeea.fishyaddons.vconfig.ui.screen.ColorWheel;
 import me.valkeea.fishyaddons.vconfig.ui.screen.HudEditScreen;
 import me.valkeea.fishyaddons.vconfig.ui.widget.FaButton;
-import me.valkeea.fishyaddons.vconfig.ui.widget.VCPopup;
 import me.valkeea.fishyaddons.vconfig.ui.widget.VCSlider;
 import me.valkeea.fishyaddons.vconfig.ui.widget.VCTextField;
 import me.valkeea.fishyaddons.vconfig.ui.widget.VCVisuals;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -39,6 +40,7 @@ public class AlertEditScreen extends AdjustedScreen {
     private static final String COLOR = "Color";
     private final String alertKey;
 
+    private ChoicePopup popup;
     private SoundSearchMenu searchMenu;
     private TextFormatMenu formatMenu;
     private VCTextField msgField;
@@ -98,7 +100,7 @@ public class AlertEditScreen extends AdjustedScreen {
         keyField.setValue(prefer(stateKey, alertKey));
         this.addRenderableWidget(keyField);
 
-        addRenderableWidget(new FaButton(x + w, y, 80, h, 
+        var matchBtn = new FaButton(x + w, y, 80, h, 
             Component.literal(initialData.isStartsWith() ? "Starts With" : "Anywhere").withStyle(style -> 
                 style.withColor(initialData.isStartsWith() ? alertColor : 0xFF808080)
             ), btn -> { 
@@ -111,7 +113,12 @@ public class AlertEditScreen extends AdjustedScreen {
                 storeState();
                 McApi.setScreen(this);
             }
-        ));
+        );
+        matchBtn.setTooltip(Tooltip.create(Component.literal(
+            "§7Starts With: §8Match from the beginning of the message"+
+            "\n§7Anywhere: §8Match full word sequences inside any message"))
+        );
+        this.addRenderableWidget(matchBtn);
 
         msgField = new VCTextField(this.font, x, y + 40, w, h, Component.literal("Chat message"));
         msgField.setValue(prefer(stateMsg, initialData.getMsg()));
@@ -187,15 +194,14 @@ public class AlertEditScreen extends AdjustedScreen {
             Component.literal("HUD").withStyle(style -> style.withColor(0xFFE2CAE9)),
             btn -> {
                 McApi.setScreen(new HudEditScreen(BooleanKey.HUD_TITLE_ENABLED, this));
-                save();
+                save(false);
             }
         ));
 
         this.addRenderableWidget(new FaButton(x + w / 2, soundIdField.getY() + 80, 80, 20,
             Component.literal("Save").withStyle(style -> style.withColor(0xFFE2CAE9)),
             btn -> {
-            save();
-            onClose();
+            if (save(false)) onClose();
         }));
 
         this.addRenderableWidget(new FaButton(x + w / 2 - 80, soundIdField.getY() + 80, 80, 20,
@@ -230,12 +236,13 @@ public class AlertEditScreen extends AdjustedScreen {
         this.setFocused(field);
     }    
 
-    private void save() {
+    private boolean save(boolean force) {
         float volume = volumeSlider != null ? (float) volumeSlider.getValue() : 1.0f;
-            String newKey = keyField.getValue().trim();
-        if (newKey.isEmpty()) {
+        String newKey = keyField.getValue().trim();
+
+        if (newKey.isBlank() && !force) {
             warn();
-            return;
+            return false;
         }
 
         var newData = new AlertData(
@@ -254,30 +261,34 @@ public class AlertEditScreen extends AdjustedScreen {
 
         AlertConfig.setChatAlert(newKey, newData);
         ChatAlert.refresh();
+        return true;
     }
 
-	public void warn() {      
-        var popup = new VCPopup(
-            Component.literal("Empty field detected! Would you like to restore it?"),
-            "No", this::onClose,
-            "Yes", () -> keyField.setValue(alertKey),
-            1.0f
-            );
-        McApi.setScreen(new Overlay(McApi.screen(), popup));
+	public void warn() {
+        popup = new ChoicePopup(
+            "Empty field detected! Would you like to restore it?"
+            + "\nAlerts with no key will be deleted.",
+            Component.literal("Yes"),
+            Component.literal("No"),
+            () -> {
+                keyField.setValue(alertKey);
+                this.removeWidget(popup);
+            },
+            () -> {
+                save(true);
+                this.onClose();
+            },
+            null,
+            this
+        );
+        this.addRenderableWidget(popup);
+        this.setFocused(popup);
 	}    
 
     @Override
-    public void extractContent(GuiGraphicsExtractor gg, int mX, int mY, float delta) {
-        super.extractContent(gg, mX, mY, delta);
-        gg.blurBeforeThisStratum();
-        renderGuideText(gg);
-
-        if (searchMenu != null) {
-            searchMenu.setVisible(soundIdField.isFocused() && !soundIdField.getValue().isEmpty());
-            if (searchMenu.isVisible()) {
-                searchMenu.render(gg, this, mX, mY, delta);
-            }
-        }
+    public void extractContent(GuiGraphicsExtractor gge, int mX, int mY, float delta) {
+        gge.blurBeforeThisStratum();
+        renderGuideText(gge);
 
         int centerX = this.width / 2;
         int centerY = this.height / 2 - 10;
@@ -285,31 +296,40 @@ public class AlertEditScreen extends AdjustedScreen {
         int y = centerY - 90;
         int w = 300;
 
-        gg.text(this.font, "Detected String", x, y, 0xFF808080, false);
-        gg.text(this.font, "Location", x + w + 10, y, 0xFF808080, false);
-        gg.text(this.font, "Auto Chat", x, y + 40, 0xFF808080, false);
-        gg.text(this.font, "On-screen Title", x, y + 80, 0xFF808080, false);
-        gg.text(this.font, COLOR, x + w + 10, y + 80, 0xFF808080, false);
-        gg.text(this.font, "SoundEvent ID", x, y + 120, 0xFF808080, false);
+        gge.text(this.font, "Detected String", x, y, 0xFF808080, false);
+        gge.text(this.font, "Location", x + w + 10, y, 0xFF808080, false);
+        gge.text(this.font, "Auto Chat", x, y + 40, 0xFF808080, false);
+        gge.text(this.font, "On-screen Title", x, y + 80, 0xFF808080, false);
+        gge.text(this.font, COLOR, x + w + 10, y + 80, 0xFF808080, false);
+        gge.text(this.font, "SoundEvent ID", x, y + 120, 0xFF808080, false);
+
+        super.extractContent(gge, mX, mY, delta);
+
+        if (searchMenu != null) {
+            searchMenu.setVisible(soundIdField.isFocused() && !soundIdField.getValue().isEmpty());
+            if (searchMenu.isVisible()) {
+                searchMenu.render(gge, this, mX, mY, delta);
+            }
+        }        
         
         if (volumeSlider != null) {
             String volumeLabel = "Volume (" + volumeSlider.getPercentageLabel() + ")";
-            gg.text(this.font, volumeLabel, x + w + 10, y + 120, 0xFF808080, false);
-            volumeSlider.render(gg, this.font, mX, mY, VCVisuals.getThemeColor());
+            gge.text(this.font, volumeLabel, x + w + 10, y + 120, 0xFF808080, false);
+            volumeSlider.render(gge, this.font, mX, mY, VCVisuals.getThemeColor());
         }
 
         if (formatMenu != null && formatMenu.isVisible()) {
-            gg.nextStratum();
-            gg.pose().pushMatrix();
-            gg.pose().translate(0, 0);
-            formatMenu.render(gg, this, mX, mY);
-            gg.pose().popMatrix();
+            gge.nextStratum();
+            gge.pose().pushMatrix();
+            gge.pose().translate(0, 0);
+            formatMenu.render(gge, this, mX, mY);
+            gge.pose().popMatrix();
         }
 
-        checkTooltip(gg, mX, mY);        
+        checkTooltip(gge, mX, mY);        
     }
 
-    private void checkTooltip(GuiGraphicsExtractor gg, int mX, int mY) {
+    private void checkTooltip(GuiGraphicsExtractor gge, int mX, int mY) {
         if (alertTextField != null && alertTextField.isMouseOver(mX, mY)) {
 
             String previewText = alertTextField.getValue().trim();
@@ -329,19 +349,19 @@ public class AlertEditScreen extends AdjustedScreen {
                         ttY = mY + 20;
                     }
 
-                    gg.nextStratum();
-                    gg.fill(ttX, ttY, ttX + ttW + 6, ttY + ttH + 4, 0xFF171717);
-                    gg.text(this.font, tt, ttX + 3, ttY + ttH / 3, 0xFFFFFFFF, true);
+                    gge.nextStratum();
+                    gge.fill(ttX, ttY, ttX + ttW + 6, ttY + ttH + 4, 0xFF171717);
+                    gge.text(this.font, tt, ttX + 3, ttY + ttH / 3, 0xFFFFFFFF, true);
                                    
                 } catch (Exception e) {
                     System.err.println("[FishyAddons] Error rendering tooltip: " + e.getMessage());
-                    renderFallback(mX, mY, gg);
+                    renderFallback(mX, mY, gge);
                 }
             }
         }
     }
 
-    private void renderFallback(int mX, int mY, GuiGraphicsExtractor gg) {
+    private void renderFallback(int mX, int mY, GuiGraphicsExtractor gge) {
         String errorText = "Error rendering preview";
         int ttW = Math.min(400, this.font.width(errorText) + 20);
         int ttH = 20;
@@ -350,8 +370,8 @@ public class AlertEditScreen extends AdjustedScreen {
         if (ttX + ttW > this.width) ttX = mX - ttW - 10;
         if (ttY < 0) ttY = mY + 20;
                     
-        gg.fill(ttX - 5, ttY - 5, ttX + ttW + 5, ttY + ttH + 5,  0xFF171717);
-        gg.text(this.font, Component.literal(errorText), 
+        gge.fill(ttX - 5, ttY - 5, ttX + ttW + 5, ttY + ttH + 5,  0xFF171717);
+        gge.text(this.font, Component.literal(errorText), 
                     ttX + 5, ttY + 10, 0xFFFF8080, true);
     }    
 

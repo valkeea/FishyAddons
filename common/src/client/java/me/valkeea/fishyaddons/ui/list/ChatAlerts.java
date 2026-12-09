@@ -24,7 +24,7 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 
 public class ChatAlerts extends DynamicListScreen {
-    private static final String TITLE_TEXT = "Chat Alerts";
+    private static final String TITLE_TEXT = "─ \u03b1 Chat Alerts \u03b1 ─";
     private static final int BTNW = 40;
     private static final int DELBTNW = 20;
     private static final int FIELDW = 450;
@@ -258,7 +258,7 @@ public class ChatAlerts extends DynamicListScreen {
             var tt = Component.literal(msg).append(styledTitle).append(text(soundId
                 + "\n§7Volume:§8 " + data.getVolume()
                 + "\n§7Toggled:§8 " + data.isToggled()
-                + (data.isStartsWith() ? "\n Exact Match" : "\nMatched Anywhere")));
+                + (data.isStartsWith() ? "\n Matched from Start" : "\nMatched Anywhere")));
 
             return Tooltip.create(tt);
         }

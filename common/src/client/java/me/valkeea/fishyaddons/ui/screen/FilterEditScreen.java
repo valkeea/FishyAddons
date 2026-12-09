@@ -5,16 +5,18 @@ import com.mojang.blaze3d.platform.InputConstants;
 import me.valkeea.fishyaddons.compat.McApi;
 import me.valkeea.fishyaddons.feature.filter.FilterConfig;
 import me.valkeea.fishyaddons.feature.filter.FilterConfig.Rule;
+import me.valkeea.fishyaddons.tool.FishyMode;
+import me.valkeea.fishyaddons.ui.element.ChoicePopup;
 import me.valkeea.fishyaddons.ui.element.TextFormatMenu;
 import me.valkeea.fishyaddons.util.text.Enhancer;
 import me.valkeea.fishyaddons.vconfig.ui.layout.Colors;
 import me.valkeea.fishyaddons.vconfig.ui.render.VCText;
 import me.valkeea.fishyaddons.vconfig.ui.screen.AdjustedScreen;
 import me.valkeea.fishyaddons.vconfig.ui.widget.FaButton;
-import me.valkeea.fishyaddons.vconfig.ui.widget.VCPopup;
 import me.valkeea.fishyaddons.vconfig.ui.widget.VCTextField;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -28,7 +30,9 @@ public class FilterEditScreen extends AdjustedScreen {
     private final Screen parent;
     private final Rule initialData;
     private final String filterKey;
+    private boolean exactMatch;
 
+    private ChoicePopup popup;
     private TextFormatMenu searchMenu;
     private VCTextField keyField;
     private VCTextField overrideField;
@@ -46,6 +50,7 @@ public class FilterEditScreen extends AdjustedScreen {
         this.initialData = data != null ? data : new FilterConfig.Rule(
             "", "", 40, true, true
         );
+        this.exactMatch = initialData.requireFullMatch();
     }
 
     @Override
@@ -61,6 +66,25 @@ public class FilterEditScreen extends AdjustedScreen {
         keyField.setMaxLength(100);
         keyField.setValue(filterKey);
         this.addRenderableWidget(keyField);
+
+        var matchBtn =new FaButton(x + FIELDW, y, 80, ELH, 
+            Component.literal(exactMatch ? "Exact Match" : "Anywhere").withStyle(style -> 
+                style.withColor(exactMatch ? FishyMode.getThemeColor() : 0xFF808080)
+            ), btn -> { 
+                boolean newMode= !exactMatch;
+                btn.setMessage(Component.literal(newMode ? "Exact Match" : "Anywhere")
+                    .withStyle(s -> s.withColor(newMode ? FishyMode.getThemeColor() : 0xFF808080))
+                );
+                initialData.setRequireFullMatch(newMode);
+                exactMatch = newMode;
+                McApi.setScreen(this);
+            }
+        );
+        matchBtn.setTooltip(Tooltip.create(Component.literal(
+            "§7Exact: §8Full message must match"+
+            "\n§7Anywhere: §8Match full word sequences inside any message"))
+        );
+        this.addRenderableWidget(matchBtn);
 
         overrideField = new VCTextField(this.font, x, y + 40, FIELDW, ELH, Component.literal("Chat message"));
         overrideField.setMaxLength(100);
@@ -81,17 +105,16 @@ public class FilterEditScreen extends AdjustedScreen {
             formatField,
             1.0f
         );
-        int menuHeight = this.height - (sy + actualEntryHeight) - 20;
+        int menuHeight = this.height - (sy + actualEntryHeight) - ELH;
         searchMenu.setMaxEntries(menuHeight / actualEntryHeight);
 
-        this.addRenderableWidget(new FaButton(x + FIELDW / 2, formatField.getY() + 80, 80, 20,
+        this.addRenderableWidget(new FaButton(x + FIELDW / 2, formatField.getY() + 80, 80, ELH,
             Component.literal("Save").withStyle(style -> style.withColor(0xFFE2CAE9)),
             btn -> {
-            save();
-            onClose();
+            if (save(false)) onClose();
         }));
 
-        this.addRenderableWidget(new FaButton(x + FIELDW / 2 - 80, formatField.getY() + 80, 80, 20,
+        this.addRenderableWidget(new FaButton(x + FIELDW / 2 - 80, formatField.getY() + 80, 80, ELH,
             Component.literal("Cancel").withStyle(style -> style.withColor(0xFFE2CAE9)),
             btn -> onClose()
         ));
@@ -113,11 +136,11 @@ public class FilterEditScreen extends AdjustedScreen {
         }
     }
 
-    private void save() {
+    private boolean save(boolean force) {
          String newKey = keyField.getValue().trim();
-        if (newKey.isEmpty()) {
+        if (newKey.isBlank() && !force) {
             warn();
-            return;
+            return false;
         }
 
         var newData = new FilterConfig.Rule(
@@ -125,33 +148,56 @@ public class FilterEditScreen extends AdjustedScreen {
             overrideField.getValue().trim(),
             40,
             true,
-            initialData.requireFullMatch()
+            exactMatch
         );
 
         if (!newKey.equals(filterKey)) {
             FilterConfig.removeUserRule(filterKey);
         }
         FilterConfig.setUserRule(newKey, newData);
+        return true;
     }
 
-	public void warn() {      
-        var popup = new VCPopup(
-            Component.literal("Empty field detected! Would you like to restore it?"),
-            "No", this::onClose,
-            "Yes", () -> keyField.setValue(filterKey),
-            1.0f
-            );
-        McApi.setScreen(new Overlay(McApi.screen(), popup));
-	}    
+	public void warn() {    
+        popup = new ChoicePopup(
+            "Empty key detected! Would you like to restore it?"
+            + "\nRules with no key will be deleted.",
+            Component.literal("Yes"),
+            Component.literal("No"),
+            () -> {
+                keyField.setValue(filterKey);
+                this.removeWidget(popup);
+            },
+            () -> {
+                save(true);
+                this.onClose();
+            },
+            null,
+            this
+        );
+        this.addRenderableWidget(popup);
+        this.setFocused(popup);
+	}
 
     @Override
     public void extractContent(GuiGraphicsExtractor gge, int mX, int mY, float delta) {
-        super.extractContent(gge, mX, mY, delta);
         gge.blurBeforeThisStratum();
 
         int centerX = this.width / 2;
-        int x = centerX - CONTENTW / 2;        
+        int x = centerX - CONTENTW / 2;
+
         renderGuideText(gge, x);
+
+        int centerY = this.height / 2 - 10;
+        int y = centerY + 40;
+        int color = Colors.CLOSE_BUTTON_TEXT;
+
+        gge.text(this.font, "Filtered Message (Clean String)", x, y, color, false);
+        gge.text(this.font, "Matched", x + FIELDW, y, color, false);
+        gge.text(this.font, "Override (Formatted)", x, y + 40, color, false);
+        gge.text(this.font, "Text Format (Click)", x + FIELDW, y + 40, color, false);
+
+        super.extractContent(gge, mX, mY, delta);
 
         if (searchMenu != null) {
             boolean fieldActive = formatField.isFocused();
@@ -161,14 +207,6 @@ public class FilterEditScreen extends AdjustedScreen {
                 searchMenu.render(gge, parent, mX, mY);
             }
         }
-
-        int centerY = this.height / 2 - 10;
-        int y = centerY + 40;
-        int color = Colors.CLOSE_BUTTON_TEXT;
-
-        gge.text(this.font, "Filtered Message (Clean String)", x, y, color, false);
-        gge.text(this.font, "Override (Formatted)", x, y + 40, color, false);
-        gge.text(this.font, "Text Format (Click)", x + FIELDW, y + 40, color, false);
 
         checkTooltip(gge, mX, mY);
     }

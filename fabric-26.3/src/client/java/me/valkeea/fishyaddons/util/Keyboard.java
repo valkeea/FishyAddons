@@ -97,8 +97,9 @@ public class Keyboard {
         if (sdlButton < 1) return false;
         return (SDLMouse.SDL_GetMouseState((FloatBuffer) null, (FloatBuffer) null) & (1 << (sdlButton - 1))) != 0;
     }
+
     public static String getDisplayNameFor(String key) {
-        if (key == null) return "";
+        if (key == null || key.isBlank()) return "";
 
         if (key.startsWith("GLFW_KEY_KP_")) {
             return key.replace("GLFW_KEY_KP_", "Num ");
@@ -167,5 +168,14 @@ public class Keyboard {
         if (mc.options == null) return false;
         int keyCode = mc.options.keyShift.getDefaultKey().getValue();
         return InputConstants.isKeyDown(keyCode);
+    }
+
+    public static boolean isInvalidKey(String key) {
+        return key.isBlank() || key.equalsIgnoreCase("NONE")
+            || key.equals("MOUSE0") || key.equals("MOUSE1");
+    }
+
+    public static boolean isMouseLeftClick(int containerClickNum) {
+        return containerClickNum == 0;
     }
 }

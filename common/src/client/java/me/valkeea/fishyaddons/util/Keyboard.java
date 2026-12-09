@@ -149,5 +149,9 @@ public class Keyboard {
     public static boolean isInvalidKey(String key) {
         return key.isBlank() || key.equalsIgnoreCase("NONE")
             || key.equals("MOUSE0") || key.equals("MOUSE1");
-    }    
+    }
+
+    public static boolean isMouseLeftClick(int mouseButton) {
+        return mouseButton == InputConstants.MOUSE_BUTTON_LEFT;
+    }
 }

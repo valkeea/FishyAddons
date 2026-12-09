@@ -7,13 +7,19 @@ import me.valkeea.fishyaddons.feature.qol.CopyChat;
 import me.valkeea.fishyaddons.ui.list.ChatAlerts;
 import me.valkeea.fishyaddons.ui.list.TabbedListScreen;
 import me.valkeea.fishyaddons.ui.list.TabbedListScreen.Tab;
+import me.valkeea.fishyaddons.vconfig.annotation.UIColorPicker;
+import me.valkeea.fishyaddons.vconfig.annotation.UIContainer;
 import me.valkeea.fishyaddons.vconfig.annotation.UIDropdown;
 import me.valkeea.fishyaddons.vconfig.annotation.UIExtraToggle;
+import me.valkeea.fishyaddons.vconfig.annotation.UIHudRedirect;
 import me.valkeea.fishyaddons.vconfig.annotation.UIRedirect;
+import me.valkeea.fishyaddons.vconfig.annotation.UISlider;
 import me.valkeea.fishyaddons.vconfig.annotation.UIToggle;
 import me.valkeea.fishyaddons.vconfig.annotation.VCListener;
 import me.valkeea.fishyaddons.vconfig.annotation.VCModule;
 import me.valkeea.fishyaddons.vconfig.api.BooleanKey;
+import me.valkeea.fishyaddons.vconfig.api.DoubleKey;
+import me.valkeea.fishyaddons.vconfig.api.IntKey;
 import me.valkeea.fishyaddons.vconfig.core.UICategory;
 import me.valkeea.fishyaddons.vconfig.ui.manager.ScreenManager;
 import me.valkeea.fishyaddons.vconfig.ui.widget.dropdown.item.NetworkDisplayItem;
@@ -119,5 +125,43 @@ public class QolConfig {
 
     public static void chatAlertEditor() {
         ScreenManager.navigateConfigScreen(new ChatAlerts());
-    }   
+    }
+
+    private static final String INV_SEARCH = "Inventory *Search*";    
+
+    @UIContainer(
+        name = INV_SEARCH,
+        order = 1,
+        description = {
+            "Scan your inventory items by name or lore.",
+            "Right-click the search field to toggle search mode."
+        }
+    )
+    private static final boolean INVSEARCH = false;
+
+    @UIToggle(
+        key = BooleanKey.INV_SEARCH,
+        name = "Main Toggle",
+        description = "Enables a HUD textfield for inventory search.",
+        parent = INV_SEARCH
+    )
+    @UIHudRedirect
+    private static boolean invSearchEnabled;
+
+    @UISlider(
+        key = DoubleKey.INV_SEARCH_OPACITY,
+        name = "Overlay Opacity",
+        description = "Adjust the darkness of the search overlay when highlighting items.",
+        min = 0.0, max = 1.0, format = "%.0f%%",
+        parent = INV_SEARCH
+    )
+    private static double invSearchOpacity;
+
+    @UIColorPicker(
+        key = IntKey.INV_SEARCH_COLOR,
+        name = "Overlay Color",
+        description = "The color of the rendered overlay.",
+        parent = INV_SEARCH
+    )
+    private static int invSearchColor;    
 }

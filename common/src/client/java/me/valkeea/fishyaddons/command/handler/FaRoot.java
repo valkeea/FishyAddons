@@ -308,7 +308,7 @@ public final class FaRoot implements CommandHandler {
             return 1;
         }))
         .then(literal(RESET).executes(ctx -> {
-            SkillTracker.getInstance().resetAll();
+            SkillTracker.reset();
             FishyNotis.notice("Skill Tracker has been reset.");
             return 1;
         }))

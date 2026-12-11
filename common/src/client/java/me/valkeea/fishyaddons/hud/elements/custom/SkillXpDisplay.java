@@ -1,6 +1,7 @@
 package me.valkeea.fishyaddons.hud.elements.custom;
 
 import java.awt.Rectangle;
+import java.util.concurrent.ConcurrentHashMap;
 
 import me.valkeea.fishyaddons.hud.core.HudDrawer;
 import me.valkeea.fishyaddons.hud.core.HudElement;
@@ -78,34 +79,17 @@ public class SkillXpDisplay implements HudElement {
         }
     }
     
-    private static class SkillData {
-        final String skillName;
-        final int xp;
-        final int rate;
-        final int catches;
-        final int mobs;
-        final int catchRate;
-        final int mobRate;
-        
-        SkillData(String skillName, int xp, int rate, int catches, int mobs, int catchRate, int mobRate) {
-            this.skillName = skillName;
-            this.xp = xp;
-            this.rate = rate;
-            this.catches = catches;
-            this.mobs = mobs;
-            this.catchRate = catchRate;
-            this.mobRate = mobRate;
-        }
-    }
+    private record SkillData(String skillName, int xp, int rate,
+        int catches, int mobs, int catchRate, int mobRate
+    ) {}
     
-    private static final java.util.Map<String, SkillDisplayCache> skillCaches = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Map<String, SkillDisplayCache> skillCaches = new ConcurrentHashMap<>();
 
     @Override
     public void render(GuiGraphicsExtractor context, Minecraft mc, int mouseX, int mouseY) {
         if (!editingMode && !SkillTracker.isEnabled()) return;
         
-        var tracker = SkillTracker.getInstance();
-        if (tracker.getTrackedSkills().isEmpty()) {
+        if (SkillTracker.getTrackedSkills().isEmpty()) {
 
             if (editingMode) {
                 context.text(
@@ -122,7 +106,7 @@ public class SkillXpDisplay implements HudElement {
         }
 
         var state = getCachedState();
-        
+        var tracker = SkillTracker.getInstance();        
         if (tracker.hasMultipleSkills()) {
             renderMultipleSkills(context, state, mc);
         } else {
@@ -133,7 +117,7 @@ public class SkillXpDisplay implements HudElement {
     public static void refreshDisplay(SkillTracker tracker) {
 
         skillCaches.clear();
-        for (String skillName : tracker.getTrackedSkills()) {
+        for (String skillName : SkillTracker.getTrackedSkills()) {
 
             var data = new SkillData(
                 skillName,
@@ -298,8 +282,7 @@ public class SkillXpDisplay implements HudElement {
         int size = getHudSize();
         float scale = size / 12.0F;
         
-        var tracker = SkillTracker.getInstance();
-        java.util.Set<String> trackedSkills = tracker.getTrackedSkills();
+        java.util.Set<String> trackedSkills = SkillTracker.getTrackedSkills();
         
         if (trackedSkills.isEmpty()) {
             int width = (int)(120 * scale);
@@ -307,7 +290,7 @@ public class SkillXpDisplay implements HudElement {
             return new Rectangle(hudX, hudY, width, height);
         }
         
-        refreshDisplay(tracker);
+        refreshDisplay(SkillTracker.getInstance());
         
         int maxWidth = skillCaches.values().stream()
             .mapToInt(SkillDisplayCache::getFullWidth)

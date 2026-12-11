@@ -1,6 +1,8 @@
 package me.valkeea.fishyaddons.tracker;
 
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -68,11 +70,10 @@ public class SkillTracker {
     public static void refresh(boolean v) {
         enabled = v;
         events.subscribe(v, () -> {
-            var st = getInstance();
-            events.add(FaEvents.SEA_CREATURE_CATCH.register(st::onCatch));
-            events.add(FaEvents.XP_GAIN.register(st::onXpGain));
+            events.add(FaEvents.SEA_CREATURE_CATCH.register(SkillTracker::onCatch));
+            events.add(FaEvents.XP_GAIN.register(SkillTracker::onXpGain));
         });
-        if (!v && tracker != null) tracker = null;
+        if (!v && tracker != null) reset();
     }
 
     public static boolean isEnabled() {
@@ -83,27 +84,27 @@ public class SkillTracker {
         return downTiming;
     }
 
-    public void onCatch(ScCatchEvent event) {
-        if (!enabled) return;
-        catchCount.incrementAndGet();
-        mobCount.addAndGet(event.wasDh ? 2 : 1);
+    public static void onCatch(ScCatchEvent event) {
+        if (tracker == null) tracker = getInstance();
+        tracker.catchCount.incrementAndGet();
+        tracker.mobCount.addAndGet(event.wasDh ? 2 : 1);
     }
 
     /**
      * Track skill progress by comparing current XP to baseline.
      */
-    public void onXpGain(XpGainEvent e) {
-        if (!enabled) return;
+    public static void onXpGain(XpGainEvent e) {
+        if (tracker == null) tracker = getInstance();
 
         String skill = e.skill;
-        var baseline = skillBaselines.computeIfAbsent(skill, k -> new SkillBaseline());
-        Integer currentLevel = knownSkillLevels.get(skill);
+        var baseline = tracker.skillBaselines.computeIfAbsent(skill, k -> new SkillBaseline());
+        Integer currentLevel = tracker.knownSkillLevels.get(skill);
         
         if (baseline.sessionStartTime == 0) {
             if (currentLevel == null && TabScanner.scanForSkills()) {
-                currentLevel = knownSkillLevels.get(skill);
+                currentLevel = tracker.knownSkillLevels.get(skill);
             }
-            setupBaseline(skill, baseline, e.progress, currentLevel);
+            tracker.setupBaseline(skill, baseline, e.progress, currentLevel);
             return;
         }
         
@@ -115,12 +116,11 @@ public class SkillTracker {
             long totalXpGained = currentXp - baselineXp;
 
             if (totalXpGained > 0) {
-                trackedSkills.put(skill, (int) totalXpGained);
+                tracker.trackedSkills.put(skill, (int) totalXpGained);
                 
-                checkDt();
-                
-                cacheValid = false;
-                SkillXpDisplay.refreshDisplay(this);
+                tracker.checkDt();
+                tracker.cacheValid = false;
+                SkillXpDisplay.refreshDisplay(tracker);
             }
         }
     }
@@ -161,7 +161,7 @@ public class SkillTracker {
         }
     }
     
-    private long calcTotalXp(String skillName, String progressInfo, Integer level) {
+    private static long calcTotalXp(String skillName, String progressInfo, Integer level) {
         if (progressInfo.contains("/")) {
             String[] parts = progressInfo.split("/");
 
@@ -189,7 +189,7 @@ public class SkillTracker {
         return -1;
     }
 
-    private long calcBaselineTotalXp(String skillName, SkillBaseline baseline) {
+    private static long calcBaselineTotalXp(String skillName, SkillBaseline baseline) {
         if (baseline.isMaxed && baseline.xpAbsolute >= 0) {
             return baseline.xpAbsolute;
         } else if (!baseline.isMaxed && baseline.baselineLevel >= 0 && baseline.xpPercentage >= 0) {
@@ -213,7 +213,7 @@ public class SkillTracker {
 
     private void checkAutoReset() {
         if (!downTiming && uptime.isPaused() && uptime.getCurrentDowntimeMs() > 900_000) {
-            resetAll();
+            reset();
         }
     }
 
@@ -293,8 +293,8 @@ public class SkillTracker {
         cacheValid = true;
     }
     
-    public java.util.Set<String> getTrackedSkills() {
-        return new java.util.HashSet<>(trackedSkills.keySet());
+    public static Set<String> getTrackedSkills() {
+        return tracker == null ? new HashSet<>() : new HashSet<>(tracker.trackedSkills.keySet());
     }
 
     public String getTrackedSkill() {
@@ -320,14 +320,7 @@ public class SkillTracker {
         return trackedSkills.size() > 1;
     }
 
-    public void resetAll() {
-        trackedSkills.clear();
-        skillBaselines.clear();
-        knownSkillLevels.clear();
-        uptime.reset(false);
-        catchCount.set(0);
-        mobCount.set(0);
-        cacheValid = false;
-        if (downTiming) uptime.setPaused(true);        
+    public static void reset() {
+        tracker = null;
     }
 }

@@ -21,7 +21,7 @@ public class MixinAbstractContainerScreenRender {
         at = @At("TAIL")
     )
     private void renderElements(GuiGraphicsExtractor gge, int mouseX, int mouseY, float delta, CallbackInfo ci) {
-        ScreenRenderContext.updateHoverState(mouseX, mouseY, ElementRegistry.getInteractiveElements());
+        ScreenRenderContext.updateHoverState(mouseX, mouseY, ElementRegistry.getContainerElements());
         
         var screen = (AbstractContainerScreen<?>) (Object) this;
         if (screen instanceof ContainerScreen cs) GoalButton.render(gge, cs, mouseX, mouseY);

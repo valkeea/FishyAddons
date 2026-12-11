@@ -41,7 +41,7 @@ public enum BooleanKey implements ConfigKey<Boolean> {
     METRICS_SHOW_PING("pingHudShowPing", true),
     METRICS_SHOW_TPS("pingHudShowTps", true),
     METRICS_SHOW_FPS("pingHudShowFps", true),
-    HUD_TIMER_ENABLED("timerHud", true),
+    HUD_TIMER_ENABLED("timerHud"),
     HUD_PET_ENABLED("petHud"),
     PET_INCLUDEXP("petXpCheck", true),
     PET_SHORT_XP("petShortXp"),
@@ -52,11 +52,14 @@ public enum BooleanKey implements ConfigKey<Boolean> {
     HUD_HEALTH_ENABLED("healthHud"),
     HUD_EFFECTS_ENABLED("tempEffectsHud"),
     HUD_COLLECTION_ENABLED("collectionHud"),
-    HUD_TITLE_ENABLED("titleHud", true),
+    HUD_TITLE_ENABLED("titleHud"),
     EQ_DISPLAY("equipmentDisplay"),
     EQ_DISPLAY_TOOLTIP("equipmentDisplayTooltip"),
     EQ_DISPLAY_ALWAYS("equipmentDisplayAlways"),
-    EQ_DISPLAY_ANCHOR("equipmentDisplayAnchor"),    
+    EQ_DISPLAY_ANCHOR("equipmentDisplayAnchor"), 
+    CULT_TIMER("cultTimer"),
+    CULT_ALARM("cultAlarm"),
+    SACK_DISPLAY("sackDisplay"),
     
     // Waypoints
     FWP_RELICS("waypointChainsShowRelics"),
@@ -66,14 +69,14 @@ public enum BooleanKey implements ConfigKey<Boolean> {
     RENDER_COORD_HIDE_CLOSE("renderCoordsHideClose", true),
     
     // Tracking
-    TRACK_SACK("trackSack", true),
-    PER_ITEM("pricePerItem", true),
     TRACKER_NOTIS("trackerNotis"),
     TRACK_SCS("trackScs"),
     TRACK_SCS_WITH_DH("trackScsWithDh"),
     SC_SINCE("scSince"),
     TRACK_DIANA("trackDiana"),
     TRACK_SLAYER("trackSlayer"),
+    SLAYER_KILL_TIME("slayerKillTime", true),
+    SLAYER_QUEST_TIME("slayerQuestTime"),
     TRACK_CRITTERS("trackCritters"),
     SAFARI_OWN_ZONE_ONLY("safariOwnZoneOnly", true),
     SAFARI_ANNOUNCE("safariAnnounce", true),
@@ -104,7 +107,6 @@ public enum BooleanKey implements ConfigKey<Boolean> {
     
     // Misc
     INV_SEARCH("invSearch"),
-    VALUE_FILTER("minValueFilter", true),
     GLOBAL_FA_COLORS("globalFaColors"),
     CUSTOM_FA_COLORS("customFaColors"),
     SB_ONLY_FAC("sbOnlyFaColors"),

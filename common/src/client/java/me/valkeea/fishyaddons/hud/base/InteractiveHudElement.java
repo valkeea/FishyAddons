@@ -26,7 +26,7 @@ import net.minecraft.network.chat.Component;
  * - Toggle menus
  * - Line count control
  */
-public abstract class InteractiveHudElement extends BaseHudElement {
+public abstract class InteractiveHudElement extends BaseHudElement implements ContainerElement {
     
     protected static final int MENU_PADDING = 50;
     
@@ -366,6 +366,7 @@ public abstract class InteractiveHudElement extends BaseHudElement {
     /**
      * Check if element or its interactive components are currently hovered.
      */
+    @Override
     public boolean isHovered(double mouseX, double mouseY) {
 
         if (isAnyMenuVisible() && isMouseOverAnyMenu(mouseX, mouseY)) {

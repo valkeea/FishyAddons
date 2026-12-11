@@ -20,7 +20,7 @@ public class MixinInventoryScreen {
     )
     private void onRender(GuiGraphicsExtractor gge, int mouseX, int mouseY, float delta, CallbackInfo ci) {
 
-        ScreenRenderContext.updateHoverState(mouseX, mouseY, ElementRegistry.getInteractiveElements());
+        ScreenRenderContext.updateHoverState(mouseX, mouseY, ElementRegistry.getContainerElements());
         ScreenRenderContext.renderHoveredElements(gge, Minecraft.getInstance());
     }    
 }

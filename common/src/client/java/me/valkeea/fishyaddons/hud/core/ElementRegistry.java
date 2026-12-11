@@ -5,7 +5,7 @@ import java.util.List;
 
 import me.valkeea.fishyaddons.event.impl.FaEvents;
 import me.valkeea.fishyaddons.feature.qol.ItemSearchOverlay;
-import me.valkeea.fishyaddons.hud.base.InteractiveHudElement;
+import me.valkeea.fishyaddons.hud.base.ContainerElement;
 import me.valkeea.fishyaddons.hud.elements.custom.*;
 import me.valkeea.fishyaddons.hud.elements.interactive.*;
 import me.valkeea.fishyaddons.hud.elements.segmented.*;
@@ -17,13 +17,13 @@ import me.valkeea.fishyaddons.hud.ui.UIFeedback;
 public class ElementRegistry {
     private ElementRegistry() {}
     private static final List<HudElement> ELEMENTS = new ArrayList<>();
-    private static final List<InteractiveHudElement> INTERACTIVE_ELEMENTS = new ArrayList<>();
+    private static final List<ContainerElement> CONTAINER_ELEMENTS = new ArrayList<>();
 
     public static void register(HudElement e) {
         if (e != null) {
             ELEMENTS.add(e);
-            if (e instanceof InteractiveHudElement interactive) {
-                INTERACTIVE_ELEMENTS.add(interactive);
+            if (e instanceof ContainerElement element) {
+                CONTAINER_ELEMENTS.add(element);
             }
         }
     }
@@ -32,8 +32,8 @@ public class ElementRegistry {
         return ELEMENTS;
     }
     
-    public static List<InteractiveHudElement> getInteractiveElements() {
-        return INTERACTIVE_ELEMENTS;
+    public static List<ContainerElement> getContainerElements() {
+        return CONTAINER_ELEMENTS;
     }
 
     public static List<HudElement> getConfigurable() {
@@ -61,6 +61,7 @@ public class ElementRegistry {
         register(new SkillXpDisplay());
         register(new HealthDisplay());
         register(new CultDisplay());
+        register(new SackDisplay());
 
         register(CollectionDisplay.getInstance());
         register(ProfitDisplay.getInstance());
@@ -75,8 +76,8 @@ public class ElementRegistry {
             
             for (HudElement e : ELEMENTS) {
                 if (e != null) {
-                    if (e instanceof InteractiveHudElement interactive 
-                        && ScreenRenderContext.shouldSkipInHudRender(interactive)) {
+                    if (e instanceof ContainerElement element 
+                        && ScreenRenderContext.shouldSkipInHudRender(element)) {
                         continue;
                     }
                     e.render(event.getContext(), event.getClient(), 0, 0);

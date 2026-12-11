@@ -3,6 +3,7 @@ package me.valkeea.fishyaddons;
 import com.mojang.blaze3d.platform.InputConstants;
 
 import me.valkeea.fishyaddons.api.skyblock.GameChat;
+import me.valkeea.fishyaddons.api.skyblock.Profile;
 import me.valkeea.fishyaddons.command.CmdManager;
 import me.valkeea.fishyaddons.feature.filter.FilterConfig;
 import me.valkeea.fishyaddons.feature.item.safeguard.BlacklistManager;
@@ -16,7 +17,7 @@ import me.valkeea.fishyaddons.processor.ChatHandlerRegistry;
 import me.valkeea.fishyaddons.tool.GuiScheduler;
 import me.valkeea.fishyaddons.tool.ModCheck;
 import me.valkeea.fishyaddons.tool.PlaySound;
-import me.valkeea.fishyaddons.tracker.profit.InventorySnapshot;
+import me.valkeea.fishyaddons.tracker.profit.ContainerData;
 import me.valkeea.fishyaddons.tracker.profit.ValuableMobs;
 import me.valkeea.fishyaddons.util.ContainerScanner;
 import me.valkeea.fishyaddons.util.CustomSounds;
@@ -48,26 +49,27 @@ public class FishyAddons implements ClientModInitializer {
         ValuableMobs.refresh();
         ModifyChat.init();
 
-        ContainerScanner.getInstance().init();       
+        ContainerScanner.init();
+        ContainerData.init();
         CustomSounds.init();
         ClientTick.init();
         WorldEvent.init();
         ClientStop.init();
         ClientConnected.init();
         ClientDisconnected.init();
-        InventorySnapshot.init();
         ChatHandlerRegistry.init();
         FishyToast.init();
         ModCheck.init();
+        Profile.init();
 
-        ElementRegistry.init();       
+        ElementRegistry.init();
         FishyPresets.ensureDefaultPresets();
         WaypointChains.init();
         
-        ContextBoundary.register();        
+        ContextBoundary.register();
         GuiScheduler.register();
         CmdManager.register();
-        BlacklistManager.init(); 
+        BlacklistManager.init();
         
         Registry.register(BuiltInRegistries.SOUND_EVENT,
             PlaySound.PROTECT_TRIGGER_ID,

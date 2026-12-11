@@ -42,15 +42,7 @@ public class StatHandler implements ChatHandler {
     }
 
     private boolean handleSlayer(String message) {
-        if (!SlayerStats.isEnabled()) return false;
-        if (SlayerStats.handleSlayerCompletion(message)) return true;
-        
-        String trimmed = message.trim();
-        if (trimmed.startsWith("» Slay ") && trimmed.contains("Combat XP worth of")) {
-            return SlayerStats.getInstance().handleQuestDescription(trimmed);
-        }
-        
-        return false;
+        return SlayerStats.handleMsg(message);
     }
     
     @Override

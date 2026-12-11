@@ -57,7 +57,7 @@ public class ActivityMonitor {
         
         registerActivity(new PausebleActivity.Builder(Currently.SLAYER)
             .handler(ActivityHandlers.SLAYER)
-            .pauseDelay(180000)
+            .pauseDelay(120000)            
             .enableAutoPause()
             .enableAutoSave()
             .build());

@@ -3,20 +3,24 @@ package me.valkeea.fishyaddons.tracker;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicLong;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import me.valkeea.fishyaddons.api.skyblock.SkillLevelTables;
+import me.valkeea.fishyaddons.event.EventGroup;
 import me.valkeea.fishyaddons.event.impl.FaEvents;
 import me.valkeea.fishyaddons.event.impl.ScCatchEvent;
+import me.valkeea.fishyaddons.event.impl.XpGainEvent;
 import me.valkeea.fishyaddons.hud.elements.custom.SkillXpDisplay;
+import me.valkeea.fishyaddons.tracker.monitoring.UptimeTracker;
 import me.valkeea.fishyaddons.util.FishyNotis;
 import me.valkeea.fishyaddons.util.TabScanner;
+import me.valkeea.fishyaddons.vconfig.annotation.VCListener;
+import me.valkeea.fishyaddons.vconfig.annotation.VCModule;
 import me.valkeea.fishyaddons.vconfig.api.BooleanKey;
-import me.valkeea.fishyaddons.vconfig.api.Config;
 
+@VCModule
 public class SkillTracker {
     
     private static class SkillBaseline {
@@ -30,49 +34,45 @@ public class SkillTracker {
     }
 
     private static final Logger LOGGER = LoggerFactory.getLogger("FishyAddons/SkillTracker");
-    
+    private static final EventGroup events = new EventGroup();
+    private final UptimeTracker uptime = new UptimeTracker(90);
+
     private static boolean enabled = false;
     private boolean downTiming = false;
 
-    private volatile long startTime = System.currentTimeMillis();
-    private volatile long pausedTime = 0;
-    private volatile long lastXpGain = 0;
-
-    private final AtomicLong totalPausedDuration = new AtomicLong(0);    
     private final AtomicInteger catchCount = new AtomicInteger(0);
     private final AtomicInteger mobCount = new AtomicInteger(0);
     private final AtomicInteger catchRate = new AtomicInteger(-1);
-    private final AtomicInteger mobRate = new AtomicInteger(-1);
+    private final AtomicInteger mobRate = new AtomicInteger(-1);  
 
-    // Skill name to total XP gained this session
+    // Skill name -> total XP gained this session
     private final Map<String, Integer> trackedSkills = new ConcurrentHashMap<>();
-    // Skill name to baseline XP
-    private final Map<String, SkillBaseline> skillBaselines = new ConcurrentHashMap<>();
-    // Skill name to known current level, used for percentage to gained XP conversion
+    // Skill name -> known current level, used for percentage to gained XP conversion
     private final Map<String, Integer> knownSkillLevels = new ConcurrentHashMap<>();
-    // Skill name to XP per hour
+
+    private final Map<String, SkillBaseline> skillBaselines = new ConcurrentHashMap<>();    
     private final Map<String, Integer> skillXpPerHour = new ConcurrentHashMap<>();
 
     private volatile boolean cacheValid = false;
-    private static SkillTracker instance = null;
+    private static SkillTracker tracker;
     private SkillTracker() {}
     
     public static synchronized SkillTracker getInstance() {
-        if (instance == null) {
-            instance = new SkillTracker();
+        if (tracker == null) {
+            tracker = new SkillTracker();
         }
-        return instance;
+        return tracker;
     }
 
-    public static void init() {
-        refresh();
-        var st = getInstance();
-        FaEvents.SEA_CREATURE_CATCH.register(st::onCatch);
-        FaEvents.XP_GAIN.register(event -> st.onXpGain(event.skill, event.progress));
-    }
-
-    public static void refresh() {
-        enabled = Config.get(BooleanKey.HUD_SKILL_XP);
+    @VCListener(BooleanKey.HUD_SKILL_XP)
+    public static void refresh(boolean v) {
+        enabled = v;
+        events.subscribe(v, () -> {
+            var st = getInstance();
+            events.add(FaEvents.SEA_CREATURE_CATCH.register(st::onCatch));
+            events.add(FaEvents.XP_GAIN.register(st::onXpGain));
+        });
+        if (!v && tracker != null) tracker = null;
     }
 
     public static boolean isEnabled() {
@@ -92,50 +92,42 @@ public class SkillTracker {
     /**
      * Track skill progress by comparing current XP to baseline.
      */
-    public void onXpGain(String skillName, String progressInfo) {
+    public void onXpGain(XpGainEvent e) {
         if (!enabled) return;
 
-        var baseline = skillBaselines.computeIfAbsent(skillName, k -> new SkillBaseline());
-        Integer currentLevel = knownSkillLevels.get(skillName);
+        String skill = e.skill;
+        var baseline = skillBaselines.computeIfAbsent(skill, k -> new SkillBaseline());
+        Integer currentLevel = knownSkillLevels.get(skill);
         
         if (baseline.sessionStartTime == 0) {
             if (currentLevel == null && TabScanner.scanForSkills()) {
-                currentLevel = knownSkillLevels.get(skillName);
+                currentLevel = knownSkillLevels.get(skill);
             }
-            setupBaseline(skillName, baseline, progressInfo, currentLevel);
+            setupBaseline(skill, baseline, e.progress, currentLevel);
             return;
         }
         
-        long currentXp = calcTotalXp(skillName, progressInfo, currentLevel);
-        long baselineXp = calcBaselineTotalXp(skillName, baseline);
+        long currentXp = calcTotalXp(skill, e.progress, currentLevel);
+        long baselineXp = calcBaselineTotalXp(skill, baseline);
         
         
         if (currentXp > 0 && baselineXp > 0) {
             long totalXpGained = currentXp - baselineXp;
 
             if (totalXpGained > 0) {
-                trackedSkills.put(skillName, (int) totalXpGained);
+                trackedSkills.put(skill, (int) totalXpGained);
                 
                 checkDt();
                 
-                if (startTime == 0) {
-                    startTime = System.currentTimeMillis();
-                }
-                
                 cacheValid = false;
                 SkillXpDisplay.refreshDisplay(this);
-                lastXpGain = System.currentTimeMillis();
             }
         }
     }
 
     private void checkDt() {
-        if (downTiming) {
-            toggleDownTime();
-        } else if (pausedTime > 0) {
-            totalPausedDuration.addAndGet(System.currentTimeMillis() - pausedTime);
-            pausedTime = 0;
-        }
+        if (downTiming) toggleDownTime();
+        else uptime.keepAliveOrStart();
     }
     
     private void setupBaseline(String skillName, SkillBaseline baseline, String progressInfo, Integer level) {
@@ -206,50 +198,37 @@ public class SkillTracker {
         return -1;
     }
 
-    /**
-     * Update skill level from tab scanning
-     */
-    public void updateSkillLevel(String skillName, int level) {
-        knownSkillLevels.put(skillName, level);
-    }
-
-    // Check if no xp gain for 1.5 minutes, if so, pause tracking
-    public void tick() {
-        if (!enabled) return;
-        if (lastXpGain > 0 && System.currentTimeMillis() - lastXpGain > 90_000) {
-            pauseTracking();
+    public static void updateSkillLevel(String skillName, int level) {
+        if (tracker != null) {
+            tracker.knownSkillLevels.put(skillName, level);
         }
     }
 
-    public void pauseTracking() {
-        if (pausedTime == 0 && !downTiming) {
-            pausedTime = System.currentTimeMillis();
+    // After 15 minutes of continuous inactivity, drop the session entirely.
+    public static void tick() {
+        if (tracker != null && enabled) {
+            tracker.checkAutoReset();
         }
+    }
 
-        if (pausedTime > 0 && System.currentTimeMillis() - pausedTime > 900_000 && !downTiming) {
+    private void checkAutoReset() {
+        if (!downTiming && uptime.isPaused() && uptime.getCurrentDowntimeMs() > 900_000) {
             resetAll();
         }
     }
 
     public void toggleDownTime() {
         downTiming = !downTiming;
+        uptime.setPaused(downTiming);
         if (downTiming) {
-            if (pausedTime == 0) {
-                pausedTime = System.currentTimeMillis();
-            }
             FishyNotis.warn("You are now downtiming! Skill XP tracking has been paused.");
         } else {
-            if (pausedTime > 0) {
-                totalPausedDuration.addAndGet(System.currentTimeMillis() - pausedTime);
-                pausedTime = 0;
-            }
-            lastXpGain = 0;
             FishyNotis.themed("§oYou are no longer downtiming! Skill XP tracking has been resumed.");
         }
     }
 
     public boolean isPaused() {
-        return pausedTime > 0;
+        return uptime.isPaused();
     }
 
     public int getCatchCount() {
@@ -291,8 +270,7 @@ public class SkillTracker {
     private void updateCache() {
         if (cacheValid) return;
         
-        long currentTime = System.currentTimeMillis();
-        long effectiveDuration = currentTime - startTime - totalPausedDuration.get();
+        long effectiveDuration = uptime.getUptimeMs();
 
         if (effectiveDuration <= 0) {
             skillXpPerHour.clear();
@@ -331,16 +309,11 @@ public class SkillTracker {
     }
 
     public long getTimeElapsedMs() {
-        long now = System.currentTimeMillis();
-        long effectiveDuration = now - startTime - totalPausedDuration.get();
-        return Math.max(effectiveDuration, 0);
+        return uptime.getUptimeMs();
     }
 
     public long getCurrentPauseDurationMs() {
-        if (pausedTime > 0) {
-            return System.currentTimeMillis() - pausedTime;
-        }
-        return 0;
+        return uptime.getCurrentDowntimeMs();
     }
     
     public boolean hasMultipleSkills() {
@@ -351,12 +324,10 @@ public class SkillTracker {
         trackedSkills.clear();
         skillBaselines.clear();
         knownSkillLevels.clear();
-        totalPausedDuration.set(0);
-        startTime = System.currentTimeMillis();
-        pausedTime = 0;
-        lastXpGain = 0;
+        uptime.reset(false);
         catchCount.set(0);
         mobCount.set(0);
         cacheValid = false;
+        if (downTiming) uptime.setPaused(true);        
     }
 }

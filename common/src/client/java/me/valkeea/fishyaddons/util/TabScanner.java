@@ -162,7 +162,7 @@ public class TabScanner {
 
         if (!extractedSkills.isEmpty()) {
             for (Map.Entry<String, Integer> entry : extractedSkills.entrySet()) {
-                me.valkeea.fishyaddons.tracker.SkillTracker.getInstance().updateSkillLevel(entry.getKey(), entry.getValue());
+                me.valkeea.fishyaddons.tracker.SkillTracker.updateSkillLevel(entry.getKey(), entry.getValue());
             }
 
             synchronized (lock) {

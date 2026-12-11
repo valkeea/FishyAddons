@@ -72,7 +72,6 @@ public class ActivityHandlers {
         @Override
         public void setPaused(boolean paused) {
             if (SlayerStats.isEnabled()) {
-                SlayerStats.getInstance().setPaused(paused);
                 SlayerStats.getInstance().saveSession();
             }
         }

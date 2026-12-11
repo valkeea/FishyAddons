@@ -20,6 +20,11 @@ final class FaEventDispatcher<T> {
         return () -> listeners.remove(wrapped);
     }
 
+    /** Whether the dispatcher has any registered listeners. */
+    public boolean hasListeners() {
+        return !listeners.isEmpty();
+    }
+
     interface Invoker<T> {
         void invoke(T listener);
     }

@@ -16,4 +16,9 @@ public abstract sealed class EventChannel<E extends BaseEvent>
     public Subscription register(ChannelListener<E> listener, EventPriority priority) {
         return dispatcher.register(listener, priority);
     }
+
+    /** Whether the channel has any registered listeners. */
+    public boolean hasListeners() {
+        return dispatcher.hasListeners();
+    }
 }

@@ -9,12 +9,13 @@ import me.valkeea.fishyaddons.event.impl.XpGainEvent;
 import me.valkeea.fishyaddons.processor.ChatHandler;
 import me.valkeea.fishyaddons.processor.ChatHandlerResult;
 import me.valkeea.fishyaddons.processor.ChatMessageContext;
-import me.valkeea.fishyaddons.tracker.SkillTracker;
 
 public class XpHandler implements ChatHandler {
     
     private final Map<String, String> lastSeenProgress = new HashMap<>();
-    private static final Pattern XP_PATTERN = Pattern.compile("\\+(\\d{1,3}(,\\d{3})*(\\.\\d{1,2})?) ([A-Z][a-z]+) \\(([^)]+)\\)");
+    private static final Pattern XP_PATTERN = Pattern.compile(
+        "\\+(\\d{1,3}(,\\d{3})*(\\.\\d{1,2})?) ([A-Z][a-z]+) \\(([^)]+)\\)"
+    );
     
     @Override
     public int getPriority() {
@@ -27,16 +28,14 @@ public class XpHandler implements ChatHandler {
     }
     
     @Override
-    public boolean shouldHandle(ChatMessageContext context) {
-        return context.isOverlay();
+    public boolean shouldHandle(ChatMessageContext ctx) {
+        return ctx.isOverlay();
     }
     
     @Override
-    public ChatHandlerResult handle(ChatMessageContext context) {
-        String message = context.getCleanString();
-        
+    public ChatHandlerResult handle(ChatMessageContext ctx) {
         try {
-            if (handleXp(message)) return ChatHandlerResult.STOP;
+            if (handleXp(ctx.getCleanString())) return ChatHandlerResult.STOP;
             return ChatHandlerResult.CONTINUE;
             
         } catch (Exception e) {
@@ -45,9 +44,9 @@ public class XpHandler implements ChatHandler {
         }
     }
     
-    private boolean handleXp(String message) {
+    private boolean handleXp(String clean) {
 
-        var matcher = XP_PATTERN.matcher(message);
+        var matcher = XP_PATTERN.matcher(clean);
 
         if (matcher.find()) {
             
@@ -75,6 +74,6 @@ public class XpHandler implements ChatHandler {
 
     @Override
     public boolean isEnabled() {
-        return SkillTracker.isEnabled();
+        return FaEvents.XP_GAIN.hasListeners();
     }
 }

@@ -7,7 +7,7 @@ import java.util.Optional;
  */
 public class PausebleActivity {
     
-    public static final long DEFAULT_PAUSE_DELAY_MS = 180000;
+    public static final long DEFAULT_PAUSE_DELAY_MS = 90000;
     public static final long DEFAULT_CLEAR_DELAY_MS = 30000;
     
     private final Currently type;

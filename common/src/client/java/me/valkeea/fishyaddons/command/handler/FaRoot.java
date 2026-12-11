@@ -7,6 +7,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 
 import me.valkeea.fishyaddons.api.skyblock.SlayerTables.SlayerType;
+import me.valkeea.fishyaddons.command.ChatConfirmations;
 import me.valkeea.fishyaddons.command.CmdHelper;
 import me.valkeea.fishyaddons.command.CommandBuilderUtils;
 import me.valkeea.fishyaddons.command.EnumArgumentType;
@@ -31,7 +32,7 @@ import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 
-public class FaRoot implements CommandHandler {
+public final class FaRoot implements CommandHandler {
     
     @Override
     public String[] getRootNames() {
@@ -283,10 +284,16 @@ public class FaRoot implements CommandHandler {
     private static LiteralArgumentBuilder<FabricClientCommandSource> dianaCommand() {
         return literal("diana").then(literal(RESET)
         .executes(ctx -> {
-            if (DianaStats.loaded()) {
-                DianaStats.getInstance().resetAll();
-                FishyNotis.send("Diana stats have been reset.");
-            } else  FishyNotis.warn("Diana stats are not loaded.");
+            FishyNotis.themed("Are you SURE you want to permanently delete ALL Diana stats?");
+            String id = ChatConfirmations.register(accepted -> {
+                if (!accepted) {
+                    FishyNotis.notice("Diana stats reset was canceled.");
+                } else {
+                    DianaStats.resetAll();
+                    FishyNotis.send("Diana stats have been reset.");
+                }
+            });
+            CmdHelper.confirmation(id);
             return 1;
         }))
         .executes(ctx -> {
@@ -296,27 +303,19 @@ public class FaRoot implements CommandHandler {
     }
 
     private static LiteralArgumentBuilder<FabricClientCommandSource> skillCommand() {
-        return literal("skill").then(literal("dt")
-        .executes(ctx -> {
+        return literal("skill").then(literal("dt").executes(ctx -> {
             SkillTracker.getInstance().toggleDownTime();
             return 1;
         }))
-        .then(literal(RESET)
-        .executes(ctx -> {
+        .then(literal(RESET).executes(ctx -> {
             SkillTracker.getInstance().resetAll();
             FishyNotis.notice("Skill Tracker has been reset.");
             return 1;
         }))
-        .then(literal(TOGGLE)
-        .executes(ctx -> {
-            boolean current = Config.get(BooleanKey.HUD_SKILL_XP);
+        .then(literal(TOGGLE).executes(ctx -> {
+            boolean newState = !Config.get(BooleanKey.HUD_SKILL_XP);
             Config.toggle(BooleanKey.HUD_SKILL_XP);
-            SkillTracker.refresh();
-
-            if (!current) {
-                FishyNotis.on("Skill Tracker");
-            } else FishyNotis.off("Skill Tracker");
-
+            FishyNotis.toggle("Skill Tracker", newState);
             return 1;
         }))
         .executes(ctx -> {
@@ -329,31 +328,34 @@ public class FaRoot implements CommandHandler {
     }    
 
     private static LiteralArgumentBuilder<FabricClientCommandSource> slayerCommand() {
-        return literal("slayer").then(literal(RESET).then(literal("all").then(literal("confirm")
+        return literal("slayer").then(literal(RESET).then(literal("all")
         .executes(ctx -> {
-            if (SlayerStats.loaded()) {
-                SlayerStats.getInstance().resetAll();
-                FishyNotis.send("All slayer stats have been reset.");
-            } else  FishyNotis.warn("Slayer stats are not loaded.");
+            FishyNotis.themed("Are you SURE you want to permanently delete ALL slayer stats?");
+            String id = ChatConfirmations.register(accepted -> {
+                if (!accepted) {
+                    FishyNotis.notice("Slayer stats reset was canceled.");
+                } else {
+                    SlayerStats.resetAll();
+                    FishyNotis.send("All slayer stats have been reset.");
+                }
+            });
+
+            CmdHelper.confirmation(id);
             return 1;
-        }))
-        .then(literal("cancel")
-        .executes(ctx -> {
-            FishyNotis.notice("Slayer stats reset was canceled.");
-            return 1;
-        }))
-        .executes(ctx -> {
-            FishyNotis.themed("Are you SURE you want to reset ALL slayer stats?");
-            CmdHelper.sendClickable("/fa slayer reset all confirm", "/fa slayer reset all cancel");
-            return 1;
-        }))
+        }))     
         .then(ClientCommands.argument("type", EnumArgumentType.of(SlayerType.class))
         .executes(ctx -> {
             var type = ctx.getArgument("type", SlayerType.class);
-            if (SlayerStats.loaded()) {
-                SlayerStats.getInstance().resetType(type);
-                FishyNotis.send(type.getCmdName() + " slayer stats have been reset.");
-            } else FishyNotis.warn("Slayer stats are not loaded.");
+            FishyNotis.themed("Are you sure you want to permanently delete " + type.getCmdName() + " slayer stats?");
+            String id = ChatConfirmations.register(accepted -> {
+                if (!accepted) {
+                    FishyNotis.notice(type.getCmdName() + " slayer stats reset was canceled.");
+                } else {
+                    SlayerStats.resetType(type);
+                    FishyNotis.send(type.getCmdName() + " slayer stats have been reset.");
+                }
+            });
+            CmdHelper.confirmation(id);
             return 1;
         })))
         .then(ClientCommands.argument("type", EnumArgumentType.of(SlayerType.class))
@@ -376,13 +378,11 @@ public class FaRoot implements CommandHandler {
             NpcLocation.drawFor(npcName);
             return 1;
         }))
-        .then(literal("all")
-        .executes(ctx -> {
+        .then(literal("all").executes(ctx -> {
             NpcLocation.drawAll();
             return 1;
         }))
-        .then(literal("clear")
-        .executes(ctx -> {
+        .then(literal("clear").executes(ctx -> {
             NpcWaypoints.clearBeacons();
             return 1;
         }))

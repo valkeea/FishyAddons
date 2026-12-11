@@ -2,6 +2,7 @@ package me.valkeea.fishyaddons.tracker;
 
 import me.valkeea.fishyaddons.tracker.monitoring.ActivityMonitor;
 import me.valkeea.fishyaddons.tracker.monitoring.Currently;
+import me.valkeea.fishyaddons.tracker.profit.TrackedItemData;
 import me.valkeea.fishyaddons.util.FishyNotis;
 import me.valkeea.fishyaddons.vconfig.config.impl.StatConfig;
 import net.minecraft.network.chat.Component;
@@ -130,7 +131,7 @@ public class DianaStats {
         loadMobSinceInq();
     }
 
-    public void resetAll() {
+    public static void resetAll() {
         StatConfig.setDiana(TOTAL_BURROWS_KEY, 0);
         StatConfig.setDiana(TOTAL_MOBS_KEY, 0);
         StatConfig.setDiana(TOTAL_PLAYTIME_KEY, 0);
@@ -140,8 +141,11 @@ public class DianaStats {
         StatConfig.setDiana(OWN_CHIMERA_KEY, 0);
         StatConfig.setDiana(LS_CHIM_KEY, 0);
         StatConfig.setDiana(INQ_SINCE_CHIM, 0);
-        clearBackup();
-        resetSession();
+        
+        if (instance != null) {
+            instance.clearBackup();
+            instance.resetSession();
+        }
     }    
 
     public boolean handleChat(String s) {
@@ -370,7 +374,7 @@ public class DianaStats {
             FishyNotis.alert(Component.literal(String.format("§7Inq since Chim: §d%d", StatConfig.getDiana(INQ_SINCE_CHIM, 0))));
             FishyNotis.alert(Component.literal("§7Chimera chance: §d" + String.format("%.2f%%", ((double) getOwnChimeraCount() / Math.max(1, getTotalInqCount())) * 100.0) + " §8 (" + String.format("§b%d", getOwnChimeraCount()) +
             String.format("§b + %d", getLsChimeraCount()) + " §bls§8)"));
-            me.valkeea.fishyaddons.command.handler.FpRoot.profitPerHour();
+            FishyNotis.alert(Component.literal(String.format("§7Per hour: §e%s", TrackedItemData.ratePerHour())));
         } else {
             FishyNotis.send("No diana activity this session.");
         }

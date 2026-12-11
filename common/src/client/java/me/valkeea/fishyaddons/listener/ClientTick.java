@@ -38,7 +38,7 @@ public class ClientTick {
             }
             
             NearbyEntities.tick();
-            SkillTracker.getInstance().tick();
+            SkillTracker.tick();
             CatchAlert.tick();
             IslandRegion.tick();
             SafariStats.tick();

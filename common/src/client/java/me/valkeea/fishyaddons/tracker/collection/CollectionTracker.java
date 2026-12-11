@@ -6,6 +6,7 @@ import me.valkeea.fishyaddons.event.impl.FaEvents;
 import me.valkeea.fishyaddons.event.impl.ScreenOpenEvent;
 import me.valkeea.fishyaddons.tool.RunDelayed;
 import me.valkeea.fishyaddons.tracker.collection.RecipeScanner.SlotStackProvider;
+import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 
 /**
  * Main entry point for collection tracking.
@@ -46,25 +47,25 @@ public class CollectionTracker {
     /**
      * Handle screen open events.
      */
-    private static void onScreenOpen(ScreenOpenEvent event) {
-        if (!enabled) return;
+    private static void onScreenOpen(ScreenOpenEvent e) {
+        if (!(enabled && e.screen instanceof ContainerScreen container)) return;
 
         inSupercraft = false;
         
-        var title = event.titleString;
+        var title = e.titleString;
         if (title == null || title.isEmpty()) return;
         
         var lowerTitle = title.toLowerCase();
         var collection = lowerTitle.contains("collection");
         
         RunDelayed.run(() ->
-        scan(event, title, collection), SCAN_DELAY_MS,
+        scan(container, title, collection), SCAN_DELAY_MS,
         "guiscan_" + System.currentTimeMillis());
     }
 
-    private static void scan(ScreenOpenEvent event, String title, boolean collection) {
+    private static void scan(ContainerScreen container, String title, boolean collection) {
 
-        var handler = event.screen.getMenu();
+        var handler = container.getMenu();
         if (handler == null) return;
 
         var recipeSlot = handler.slots.get(32);

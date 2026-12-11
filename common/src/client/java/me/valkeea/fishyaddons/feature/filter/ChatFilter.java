@@ -51,7 +51,7 @@ public class ChatFilter {
     
     private static String checkHardcodedRules(String message) {
         if (Config.get(BooleanKey.CHAT_FILTER_HIDE_SACK_MESSAGES) &&
-            message.startsWith("[Sacks] +")) {
+            message.startsWith("[Sacks] ")) {
             return "";
 
         }

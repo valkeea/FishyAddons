@@ -27,9 +27,9 @@ public class RecipeScanner {
         "mushroom", "red mushroom",
         "gemstone", "ruby gemstone"
     );
-    
-    private static final Pattern RECIPE_PATTERN = Pattern.compile(
-        "[✔✖]\\s*[\\d,]+/(\\d+)(?:\\s*\\([^)]+\\))?\\s*(.+)$"
+
+    private static final Pattern MULTIPLIER = Pattern.compile(
+        "\\((\\d+)x crafts\\)"
     );
     
     private RecipeScanner() {} 
@@ -45,7 +45,8 @@ public class RecipeScanner {
             return false;
         }
 
-        var itemName = craftSlot.getHoverName().getString();
+        var itemName = craftSlot.getHoverName().getString()
+            .replaceAll("[^\\d\\w\\s/,(,)]", "").trim(); // Used for parsing later
         if (itemName == null || itemName.isEmpty()) {
             return false;
         }
@@ -69,55 +70,116 @@ public class RecipeScanner {
     /**
      * Scan Supercraft slot for recipe ingredients
      */
-    private static boolean scanSupercraftSlot(String enchantedName, ItemStack stack) {
+    private static boolean scanSupercraftSlot(String craftName, ItemStack stack) {
         if (stack == null || stack.isEmpty()) return false;
-        
         var lore = stack.get(DataComponents.LORE);
         if (lore == null) return false;
+        var tt = lore.lines();
+        if (tt == null || tt.isEmpty()) return false;
+
+        var ingredients = extractAllIngredients(tt, getMultiplier(stack));
+        if (ingredients.isEmpty() || ingredients.size() > 1) return false;
         
-        List<Component> tooltip = lore.lines();
-        if (tooltip == null || tooltip.isEmpty()) return false;
-        
-        int required = 0;
-        int ingredientCount = 0;
-        String itemName = null;
+        var entry = ingredients.entrySet().iterator().next();
+        String itemName = entry.getKey();
+        int required = entry.getValue();
 
-        for (Component line : tooltip) {
-
-            String lineStr = line.getString();
-            String cleanLine = lineStr.replaceAll("§.", "").trim();
-            Matcher m = RECIPE_PATTERN.matcher(cleanLine);
-
-            if (m.find()) {
-                try {
-                    required = Integer.parseInt(m.group(1));
-                    itemName = m.group(2).trim();
-                    ingredientCount++;
-                } catch (NumberFormatException e) {
-                    // Continue to next line
-                }
-            }
-        }
-
-        if (ingredientCount == 1 && required > 0 && itemName != null) {
-            registerConversion(enchantedName, itemName, required);
+        if (required > 0 && itemName != null) {
+            registerConversion(craftName, itemName, required);
             return true;
         }
         
         return false;
     }
 
-    private static void registerConversion(String enchantedName, String itemName, int required) {
+    /**
+     * Extract all ingredients from Supercraft lore
+     * @return Map of ingredient name -> quantity required for single craft
+     */    
+
+    public static Map<String, Integer> extractAllIngredients(ItemStack supercraftStack) {
+        var lore = supercraftStack.get(DataComponents.LORE);
+        if (lore == null) return new HashMap<>();
+        var tt = lore.lines();
+        if (tt == null || tt.isEmpty()) return new HashMap<>();
+        return extractAllIngredients(tt, getMultiplier(supercraftStack));
+    }    
+    
+    private static Map<String, Integer> extractAllIngredients(List<Component> tt, int mul) {
+        Map<String, Integer> ingredients = new HashMap<>();
+        if (tt == null || tt.isEmpty()) return ingredients;
+        
+        for (Component line : tt) {
+            var parts = parse(line);
+            if (parts.length < 2) continue;
+
+            var nStr = parts[0];
+            var ingredientStr = parts[1]
+                .replaceAll("\\(\\d+x\\)", "")
+                .replaceAll("[^\\p{L}\\s]", "")
+                .trim();
+
+            if (!nStr.isEmpty() && !ingredientStr.isEmpty()) {
+                try {
+                    int required = Integer.parseInt(nStr) / mul;
+                    ingredients.put(ingredientStr, required);
+                } catch (NumberFormatException _) {
+                    // Skip malformed lines
+                }
+            }
+        }
+
+        return ingredients;
+    }
+
+    private static String[] parse(Component line) {
+        var lineStr = line.getString();
+        if (lineStr.contains("/")) {
+            var parts = lineStr.replace(",", "").split("/");
+
+            if (parts.length == 2) {
+                var nParts = parts[1].split("\\D+");
+                if (nParts.length == 0) return new String[0];
+                String nPart = nParts[0];
+                int capitalIdx = -1;
+                for (int i = 0; i < parts[1].length(); i++) {
+                    if (Character.isUpperCase(parts[1].charAt(i))) {
+                        capitalIdx = i;
+                        break;
+                    }
+                }
+                String idPart = capitalIdx == -1 ? "" : parts[1].substring(capitalIdx).trim();
+                return new String[]{nPart, idPart};
+            }
+        }
+        return new String[0];
+    }
+
+    private static int getMultiplier(ItemStack supercraftStack) {
+        var recipeTitle = supercraftStack.getHoverName().getString();
+        Matcher m = MULTIPLIER.matcher(recipeTitle);
+        int mul = 1;
+        if (m.find()) {
+            try {
+                mul = Integer.parseInt(m.group(1));
+            } catch (NumberFormatException _) {
+                // Ignore and use default
+            }
+        }
+        return Math.max(1, mul);
+    }
+
+    private static void registerConversion(String craftName, String itemName, int required) {
 
         CraftingRecipes.registerConversion(
-            enchantedName,
+            craftName,
             itemName,
             required
         );
         
         CraftingRecipes.save();
-        analyze(enchantedName, itemName);
-        CollectionTracker.onRecipeDiscovered(enchantedName);
+        analyze(craftName, itemName);
+        CollectionTracker.onRecipeDiscovered(craftName);
     }    
 
     /**
@@ -140,40 +202,6 @@ public class RecipeScanner {
         CraftingRecipes.setGoal(itemName, ingredients, craftedItemStack);
         CollectionDisplay.refreshDisplay();
 
-    }
-    
-    /**
-     * Extract all ingredients from Supercraft lore
-     * @return Map of ingredient name -> quantity required
-     */
-    private static Map<String, Integer> extractAllIngredients(ItemStack supercraftStack) {
-        Map<String, Integer> ingredients = new HashMap<>();
-        
-        var lore = supercraftStack.get(DataComponents.LORE);
-        if (lore == null) return ingredients;
-        
-        List<Component> tooltip = lore.lines();
-        if (tooltip == null || tooltip.isEmpty()) return ingredients;
-        
-        for (Component line : tooltip) {
-            String lineStr = line.getString();
-            String cleanLine = lineStr.replaceAll("§.", "").trim();
-            
-            Matcher m = RECIPE_PATTERN.matcher(cleanLine);
-            if (m.find()) {
-
-                try {
-                    int required = Integer.parseInt(m.group(1));
-                    String ingredientName = m.group(2).trim();
-                    ingredients.put(ingredientName, required);
-
-                } catch (NumberFormatException e) {
-                    // Skip malformed lines
-                }
-            }
-        }
-        
-        return ingredients;
     }
     
     /**

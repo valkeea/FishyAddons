@@ -61,7 +61,7 @@ public class CollectionData {
         "mushrooms", "halfeaten", "bone", "spider egg", "nevermelt", "pixie", "spectre", "frog",
         "guts", "burning", "distillate", "shield", "ashes", "synthetic", "jewel", "zest", "hide",
         "goblin", "juice", "salted sunflower", "cane", "beans", "cactus", "hunk", "gift", "key",
-        "boot", "wilted rose", "bait"
+        "boot", "wilted rose", "bait", "hydra"
     );
 
     static final Set<String> specialCrafts = Set.of(

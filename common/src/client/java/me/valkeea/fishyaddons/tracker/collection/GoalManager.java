@@ -6,7 +6,7 @@ import java.util.Map;
 
 import me.valkeea.fishyaddons.tool.FishyMode;
 import me.valkeea.fishyaddons.tracker.collection.CraftingRecipes.GoalRecipe;
-import me.valkeea.fishyaddons.tracker.profit.TrackedItemData;
+import me.valkeea.fishyaddons.tracker.profit.ProfitUtil;
 import me.valkeea.fishyaddons.util.text.StringUtils;
 import me.valkeea.fishyaddons.vconfig.api.Config;
 import me.valkeea.fishyaddons.vconfig.api.StringKey;
@@ -379,7 +379,7 @@ public class GoalManager {
         
         if (cached != null && cached.isValid(now)) return cached.price;
         
-        double value = TrackedItemData.getPrice(ingredientName);
+        double value = ProfitUtil.getPrice(ingredientName);
         
         if (value > 0) {
             ingredientPriceCache.put(ingredientName, new PriceData(value, now));
@@ -398,7 +398,7 @@ public class GoalManager {
             return cachedCraftedPrice.price;
         }
         
-        double value = TrackedItemData.getPrice(activeGoal);
+        double value = ProfitUtil.getPrice(activeGoal);
         if (value > 0) cachedCraftedPrice = new PriceData(value, now);
         
         return value;

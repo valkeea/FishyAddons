@@ -5,6 +5,8 @@ import java.util.Map;
 
 import me.valkeea.fishyaddons.compat.McApi;
 import me.valkeea.fishyaddons.event.impl.FaEvents;
+import me.valkeea.fishyaddons.event.impl.ScreenCloseEvent;
+import me.valkeea.fishyaddons.event.impl.ScreenOpenEvent;
 import me.valkeea.fishyaddons.tool.RunDelayed;
 import me.valkeea.fishyaddons.vconfig.api.BooleanKey;
 import me.valkeea.fishyaddons.vconfig.api.Config;
@@ -33,23 +35,25 @@ public class EqDetector {
     private static int lastActiveColumn = -1;    
 
     public static void init() {
-        FaEvents.SCREEN_OPEN.register(e -> onScreen(e.screen, e.titleString));
-        FaEvents.SCREEN_CLOSE.register(e -> onScreenClosed(e.titleString));
+        FaEvents.SCREEN_OPEN.register(EqDetector::onScreen);
+        FaEvents.SCREEN_CLOSE.register(EqDetector::onScreenClosed);
     }
 
-    public static void onScreen(ContainerScreen screen, String title) {
+    public static void onScreen(ScreenOpenEvent e) {
+        if (!(e.screen instanceof ContainerScreen container)) return;
+        var title = e.titleString;
         if (!Config.get(BooleanKey.EQ_DISPLAY) || !isEqScreen(title)) return;
         
         int screenType = determineType(title);
         if (screenType == -1) return;
 
         isEqScreen = true;
-        currentEqScreen = screen;
+        currentEqScreen = container;
 
         var taskName = "eq_scan_" + System.currentTimeMillis();
         RunDelayed.run(() -> {
-            if (isEqScreen && currentEqScreen == screen) {
-                scanForEq(screen, screenType, true);
+            if (isEqScreen && currentEqScreen == container) {
+                scanForEq(container, screenType, true);
             }
         }, 200L, taskName);
     } 
@@ -64,8 +68,8 @@ public class EqDetector {
         return -1;
     }
 
-    public static void onScreenClosed(String title) {
-        if (isEqScreen(title)) {
+    public static void onScreenClosed(ScreenCloseEvent e) {
+        if (isEqScreen(e.titleString)) {
             isEqScreen = false;
             currentEqScreen = null;
             lastSeenStacks.clear();

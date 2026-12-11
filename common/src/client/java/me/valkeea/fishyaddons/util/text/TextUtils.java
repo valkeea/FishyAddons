@@ -52,7 +52,7 @@ public class TextUtils {
 
     public static Component stripFormatting(Component text) {
         if (text == null) return Component.literal("");
-        String cleanString = stripColor(text.getString());
+        String cleanString = stripColor(text.plainCopy().getString());
         return Component.literal(cleanString);
     }    
 

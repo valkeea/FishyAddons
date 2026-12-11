@@ -1,5 +1,7 @@
 package me.valkeea.fishyaddons.util.text;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Predicate;
 
 import org.jetbrains.annotations.Nullable;
@@ -73,23 +75,18 @@ public class FromText {
         return null;
     }
 
-    /** 
-     * Returns the first ShowText hoverevent or null if none found 
+    /**
+     * Finds all ShowText hoverevents within the component and its siblings
      */
-    public static @Nullable Component findShowText(Component text) {
-
+    public static List<Component> findAllShowText(Component text) {
+        List<Component> results = new ArrayList<>();
         if (text.getStyle().getHoverEvent() instanceof ShowText textEvent) {
-            return textEvent.value();
+            results.add(textEvent.value());
         }
-
         for (Component sibling : text.getSiblings()) {
-            Component found = findShowText(sibling);
-            if (found != null) {
-                return found;
-            }
+            results.addAll(findAllShowText(sibling));
         }
-        
-        return null;
+        return results;
     }
 
     /** 

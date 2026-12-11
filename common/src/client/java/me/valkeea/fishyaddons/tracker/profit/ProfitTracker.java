@@ -1,110 +1,123 @@
 package me.valkeea.fishyaddons.tracker.profit;
 
-import me.valkeea.fishyaddons.compat.McApi;
+import java.util.List;
+
+import me.valkeea.fishyaddons.api.hypixel.PriceServiceManager;
+import me.valkeea.fishyaddons.api.skyblock.SkyblockAreas.Island;
+import me.valkeea.fishyaddons.event.impl.EnvironmentChangeEvent;
+import me.valkeea.fishyaddons.event.impl.FaEvents;
 import me.valkeea.fishyaddons.tracker.collection.CollectionTracker;
-import me.valkeea.fishyaddons.ui.screen.Overlay;
-import me.valkeea.fishyaddons.util.FishyNotis;
 import me.valkeea.fishyaddons.util.text.FromText;
-import me.valkeea.fishyaddons.vconfig.ui.widget.VCPopup;
+import me.valkeea.fishyaddons.vconfig.annotation.VCInit;
+import me.valkeea.fishyaddons.vconfig.annotation.VCListener;
+import me.valkeea.fishyaddons.vconfig.annotation.VCModule;
+import me.valkeea.fishyaddons.vconfig.api.BooleanKey;
+import me.valkeea.fishyaddons.vconfig.api.Config;
 import net.minecraft.network.chat.Component;
 
-public class ProfitTracker {
-    private static boolean enabled = false;
-    private static boolean trackSackProfit = false;
-    private static boolean pricePerItem = false;
-    private static boolean priceTt = false;
+/**
+ * <h4>General tracking for most areas and drop types;</h4>
+ * <li>Shards from chat, rest from inventory and sack hoverevents</li>
+ * <p>Excluded by area: Private Island, Dungeon, Unknown Areas</p>
+ * <p>Excluded from inventory tracking: Critter Safari</p>
+ */
+@VCModule
+public final class ProfitTracker {
+    private static boolean trackableArea = false;
+        
+    public record ProfitConfig(boolean chat, boolean sack, boolean inventory,
+        boolean notifyDrops, boolean priceTt, boolean hud)
+    {}
 
-    public static boolean pricePerItem() {  return pricePerItem; }
-    public static boolean isEnabled() { return enabled; }
-    public static boolean priceTt() { return priceTt; }
+    private static ProfitConfig config = new ProfitConfig(
+        false, false, false, false, false, false
+    );
 
-    public static void setConfig(boolean generalTracking, boolean sackTracking, boolean perItem, boolean priceTt) {
-        enabled = generalTracking;
-        trackSackProfit = sackTracking;
-        pricePerItem = perItem;
-        ProfitTracker.priceTt = priceTt;
+    @VCInit
+    public static void init() {
+        FaEvents.ENVIRONMENT_CHANGE.register(ProfitTracker::refresh);
     }
 
-    public static boolean handleChat(String s, Component t) { 
+    private static void refresh(EnvironmentChangeEvent e) {
+        trackableArea = trackablearea(e.newIsland);
+    }
 
-        if (s.startsWith("loot share")) {
-            InventoryTracker.onLsDetected();
+    private static boolean trackablearea(Island is) {
+        return is != Island.PRIVATE && is != Island.NA &&
+            is != Island.DUNGEON && is != Island.DG_HUB;
+    }
+
+    @VCListener({
+        BooleanKey.HUD_PROFIT_ENABLED, BooleanKey.ITEM_PRICE_TT,
+        BooleanKey.HUD_COLLECTION_ENABLED, BooleanKey.TRACKER_NOTIS}
+    )
+    public static void refresh() {
+        boolean hud = Config.get(BooleanKey.HUD_PROFIT_ENABLED);
+        boolean collection = Config.get(BooleanKey.HUD_COLLECTION_ENABLED);
+        boolean tt = Config.get(BooleanKey.ITEM_PRICE_TT);
+        boolean notify = hud && Config.get(BooleanKey.TRACKER_NOTIS);
+        boolean sack = hud || collection;
+        boolean inventory = hud || collection || notify;
+
+        if (!PriceServiceManager.isInitialized() && (hud || collection || tt)) {
+            PriceServiceManager.initialize();
         }
         
-        var result = ChatDropParser.parseMessage(s);
+        CollectionTracker.initIfNeeded(collection);
+        TrackedItemData.init(hud || collection);
+        config = new ProfitConfig(hud, sack, inventory, notify, tt, hud);
+    }
+
+    public static boolean trackingChat() { return config.chat && trackableArea;}
+    public static boolean trackingSack() { return config.sack && trackableArea;}
+    public static boolean trackingInventory() { return config.inventory && trackableArea;}
+    public static boolean notifyDrops() { return config.notifyDrops;}
+    public static boolean priceTt() { return config.priceTt;}
+    public static boolean profitHud() { return config.hud && trackableArea;}
+    
+    public static void refreshPrices() {
+        var service = PriceServiceManager.getInstanceOrNull();
+        if (service != null ) service.refreshAllAsync();
+    }
+
+    public static boolean handleChat(String s) {
+        var result = ChatChannel.parseMessage(s);
         
         if (result != null) {
-            SackDropParser.registerChatDrop(result.itemName, result.quantity);
-            if (result.coinDrop()) TrackedItemData.addCoins(result.quantity);
-            else countImmediate(result, t);
+            if (result.coin()) TrackedItemData.addCoins(result.n);
+            else handleDrop(result);
             return true;
         }
 
         return false;
     }
 
-    private static void countImmediate(ChatDropParser.ParseResult r, Component originalMessage) {
-        var msg = r.bookDrop() ? originalMessage : null;
-        TrackedItemData.registerPendingDrop(r.itemName, r.quantity);
-        TrackedItemData.addDrop(r.itemName, r.quantity, msg);
+    private static void handleDrop(ChatChannel.ParseResult r) {
+        if (r.pending()) InventoryChannel.registerNotifiedDrop(r.id);
+        else TrackedItemData.addDrop(r.id, r.n);
     }
 
     public static boolean checkForHoverEvents(Component message) {
-        if (!trackSackProfit)  return false;
-        var hoverEvent = FromText.findShowText(message);
-        return hoverEvent != null && processSackHover(hoverEvent);
+        var hoverEvent = FromText.findAllShowText(message);
+        return !hoverEvent.isEmpty() && processSackHover(hoverEvent);
+    }
+
+    private static boolean processSackHover(List<Component> hoverText) {
+        var sackDrops = SackChannel.parseSackHoverEvent(hoverText);
+        if (!sackDrops.isEmpty()) {
+            handleSackDrops(sackDrops);
+            return true;
+        } else return false;
+    }
+
+    private static void handleSackDrops(List<ChatChannel.ParseResult> drops) {
+        if (config.hud && TrackedItemData.acceptsSack()) TrackedItemData.addDrops(drops);
+        for (var drop : drops) {
+            if (drop != null) {
+                CollectionTracker.addDrop(drop.id, drop.n);
+            }
+        }
     }
     
-    private static boolean processSackHover(Component hoverText) {
-        var sackDrops = SackDropParser.parseSackHoverEvent(hoverText.getString());
-        if (sackDrops.isEmpty()) return false;
-        for (var drop : sackDrops) handleSackDrop(drop);
-        return true;
-    }
-
-    private static void handleSackDrop(ChatDropParser.ParseResult drop) {
-        if (drop != null) {
-            if (trackSackProfit) TrackedItemData.addDrop(drop.itemName, drop.quantity);
-            CollectionTracker.addDrop(drop.itemName, drop.quantity);
-        }
-    }
-
-    // --- Profile management ---
-
-    public static void onDelete(String profile) {
-        FishyNotis.send(Component.literal("§cDeleted profile: " + profile));
-        if (profile.equals(TrackerProfiles.getCurrentProfile())) {
-            TrackerProfiles.setCurrentProfile("default");
-            FishyNotis.notice("Switched to default profile");
-        }
-    }
-
-    public static void save() {
-        if (TrackerProfiles.getCurrentProfile().equals("default")) {
-            createOrSavePopup(1.0f);
-        } else {
-            TrackerProfiles.saveToJson();
-            FishyNotis.notice("Saved tracker data to file");
-        }
-    }
-
-	public static void createOrSavePopup(float scale) {
-        var popup = new VCPopup(
-			Component.literal("Profile name:"),
-            () -> McApi.setScreen(null),
-			"Cancel",
-			profileName -> {
-                TrackerProfiles.saveOrCreate(profileName);
-                McApi.setScreen(null);
-            },
-			"Save",
-			scale
-		);
-        var screen = McApi.screen();
-        McApi.setScreen(new Overlay(screen, popup));
-	}
-    
-    private ProfitTracker() {
-        throw new UnsupportedOperationException("Utility class");
-    }
+    private ProfitTracker() {}
 }

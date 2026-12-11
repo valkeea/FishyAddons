@@ -1,21 +1,21 @@
 package me.valkeea.fishyaddons.event.impl;
 
 import me.valkeea.fishyaddons.event.BaseEvent;
-import net.minecraft.client.gui.screens.inventory.ContainerScreen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Event triggered when a new container or inventory is opened,
+ * Event triggered when a new AbstractContainerScreen is opened
  * or when the title of an already open container is updated
  */
 public final class ScreenOpenEvent extends BaseEvent {
-    public final ContainerScreen screen;
+    public final AbstractContainerScreen<?> screen;
     public final Component title;
     public final String titleString;
 
-    public ScreenOpenEvent(ContainerScreen screen, Component title) {
+    public ScreenOpenEvent(AbstractContainerScreen<?> screen, Component title) {
 
         this.screen = screen;
         this.title = title;
@@ -41,5 +41,5 @@ public final class ScreenOpenEvent extends BaseEvent {
     public ItemStack getStackAt(int index) {
         var slot = getSlot(index);
         return slot != null ? slot.getItem() : ItemStack.EMPTY;
-    }    
+    }
 }

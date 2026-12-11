@@ -18,27 +18,24 @@ public class TrackerHandler implements ChatHandler {
     }
     
     @Override
-    public boolean shouldHandle(ChatMessageContext context) {
-        return context.isSystemMessage();
+    public boolean shouldHandle(ChatMessageContext ctx) {
+        return ctx.isSystemMessage();
     }
     
     @Override
-    public ChatHandlerResult handle(ChatMessageContext context) {
+    public ChatHandlerResult handle(ChatMessageContext ctx) {
         try {
-            String unfilteredText = context.getLowerCleanString();
-            var originalText = context.getOriginalText();
-            if (ProfitTracker.handleChat(unfilteredText, originalText)) return ChatHandlerResult.STOP;
+            if (ProfitTracker.handleChat(ctx.getLowerCleanString())) return ChatHandlerResult.STOP;
             return ChatHandlerResult.CONTINUE;
 
         } catch (Exception e) {
             System.err.println("[FishyAddons] Error in Tracker handler: " + e.getMessage());
-            e.printStackTrace();
             return ChatHandlerResult.SKIP;
         }
     }
     
     @Override
     public boolean isEnabled() {
-        return ProfitTracker.isEnabled();
+        return ProfitTracker.trackingChat();
     }
 }

@@ -4,7 +4,6 @@ import me.valkeea.fishyaddons.processor.ChatHandler;
 import me.valkeea.fishyaddons.processor.ChatHandlerResult;
 import me.valkeea.fishyaddons.processor.ChatMessageContext;
 import me.valkeea.fishyaddons.tracker.profit.ProfitTracker;
-import me.valkeea.fishyaddons.tracker.profit.SackDropParser;
 
 public class HoverEventHandler implements ChatHandler {
     
@@ -25,7 +24,7 @@ public class HoverEventHandler implements ChatHandler {
         }
 
         String cleanText = context.getCleanString();
-        return cleanText.startsWith("[Sacks] +") && (cleanText.contains("items") || cleanText.contains("item"));
+        return cleanText.startsWith("[Sacks] ") && (cleanText.contains("items") || cleanText.contains("item"));
     }
     
     @Override
@@ -46,6 +45,6 @@ public class HoverEventHandler implements ChatHandler {
     
     @Override
     public boolean isEnabled() {
-        return SackDropParser.isEnabled() || ProfitTracker.isEnabled();
+        return ProfitTracker.trackingSack();
     }
 }

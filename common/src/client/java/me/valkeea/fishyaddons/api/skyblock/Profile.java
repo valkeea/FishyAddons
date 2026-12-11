@@ -1,12 +1,7 @@
 package me.valkeea.fishyaddons.api.skyblock;
 
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
+import net.minecraft.client.Minecraft;
 
-/**
- * Stores information about the player's SkyBlock profile, such as profile name, selected profile, and other relevant data.
- */
 public class Profile {
     private static String userName = "";
 
@@ -15,20 +10,9 @@ public class Profile {
         return userName;
     }
 
-    public static void setUserName(String userName) {
-        Profile.userName = userName;
+    public static void init() {
+        userName = Minecraft.getInstance().getUser().getName();
     }
 
-    /** Attempt to initialize the username from an ItemStack (player head) */
-    public static void initUsername(ItemStack s) {
-        if (s == null || s.isEmpty() || !s.getItem().equals(Items.PLAYER_HEAD)) return;
-
-        var profile = s.get(DataComponents.PROFILE);
-        if (profile == null) return;
-
-        var username = profile.name().orElse("");
-        if (!username.isEmpty()) setUserName(username);       
-    }
-
-    private Profile() {}    
+    private Profile() {}
 }

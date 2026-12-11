@@ -1,56 +1,36 @@
 package me.valkeea.fishyaddons.util;
 
-import me.valkeea.fishyaddons.api.skyblock.Profile;
 import me.valkeea.fishyaddons.compat.McApi;
-import me.valkeea.fishyaddons.event.impl.FaEvents;
 import me.valkeea.fishyaddons.event.impl.ContainerChangeEvent;
+import me.valkeea.fishyaddons.event.impl.FaEvents;
 import me.valkeea.fishyaddons.event.impl.ScreenOpenEvent;
-import me.valkeea.fishyaddons.tool.RunDelayed;
-import net.minecraft.client.gui.screens.inventory.ContainerScreen;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 
-@SuppressWarnings("squid:S6548")
 public class ContainerScanner {
-    private static final ContainerScanner INSTANCE = new ContainerScanner();
-    private static final int USERNAME_SLOT = 13;
-
-    private boolean inGui = false;
-    private String current = "";
     private ContainerScanner() {}
+    private static boolean inGui = false;
+    private static String current = "";
 
-    public static ContainerScanner getInstance() {
-        return INSTANCE;
-    }
-
-    public void init() {
-        FaEvents.GUI_CHANGE.register(this::onInventory);
-        FaEvents.SCREEN_OPEN.register(this::onScreen);        
+    public static void init() {
+        FaEvents.GUI_CHANGE.register(ContainerScanner::onInventory);
+        FaEvents.SCREEN_OPEN.register(ContainerScanner::onScreen);        
         FaEvents.SCREEN_CLOSE.register(e -> onScreenClose());
     }
 
-    public void onScreen(ScreenOpenEvent e) {
-        setUser(e);
+    public static void onScreen(ScreenOpenEvent e) {
         updateGui(e.titleString);
     }
 
-    public void onInventory(ContainerChangeEvent e) {
+    public static void onInventory(ContainerChangeEvent e) {
         updateGui(e.titleString);
     }
 
-    public void onScreenClose() {
-        if (inGui) reset();
-    }    
-
-    /** Username check - in Skyblock Menu the player head at slot 13 */
-    private void setUser(ScreenOpenEvent e) {
-        if (e.titleContains("SkyBlock Menu")) {
-            var task = "username_init_" + System.currentTimeMillis();
-            RunDelayed.run(() -> Profile.initUsername(e.getStackAt(USERNAME_SLOT)), 200L, task);
-        }
+    public static void onScreenClose() {
+        reset();
     }
 
     /** Verify up-to date gui status */
-    public void updateGui(String gui) {
+    public static void updateGui(String gui) {
         if (!current.equals(gui)) {
             current = gui;
         }
@@ -60,24 +40,21 @@ public class ContainerScanner {
 
     /** Get the current gui title */
     public static String current() {
-        return INSTANCE.current;
+        return current;
     }
 
     /** Check if the player is currently in any gui */
     public static boolean inGui() {
-        return INSTANCE.inGui;
+        return inGui;
     }
 
-    private void reset() {
+    private static void reset() {
         current = "";
         inGui = false;
     }
 
     /** Check if the current screen is a player inventory or server gui */
     public static boolean isGuiOrInv() {
-        var screen = McApi.screen();
-        return screen != null &&
-               (screen instanceof InventoryScreen ||
-                screen instanceof ContainerScreen);
+        return McApi.screen() instanceof AbstractContainerScreen; 
     }    
 }

@@ -1,5 +1,7 @@
 package me.valkeea.fishyaddons.processor.handlers;
 
+import java.util.List;
+
 import com.google.gson.JsonParser;
 import com.google.gson.JsonSyntaxException;
 
@@ -72,22 +74,24 @@ public class GameplayHandler implements ChatHandler {
     }
 
     private boolean handleGamemodeDetection(String msg) {
-        if (handleApiMessages(msg)) return true;
+        if (checkLocraw(msg)) return true;
 
         if (msg.contains("Welcome to Hypixel SkyBlock!")) {
             GameMode.confirm();
             return true;
         }
 
-        if (msg.equals("You were spawned in Limbo.")) {
+        if (msg.equals("You are AFK. Move around to return from AFK.") ||
+            msg.equals("You were spawned in Limbo.")) {
             GameMode.leftSkyblock();
+            SkyblockAreas.setIsland(Island.LIMBO);
             return true;
         }
         return false;
     }
 
     private boolean handleDropCorrections(String s) {
-        return me.valkeea.fishyaddons.tracker.profit.SackDropParser.notGain(s);
+        return me.valkeea.fishyaddons.tracker.profit.StorageTraffic.notGain(s);
     }
 
     private boolean handleBeaconFrequency(String msg) {
@@ -98,29 +102,32 @@ public class GameplayHandler implements ChatHandler {
         return false;
     }
 
+    static final List<String> PARTY_JOIN_MESSAGES = List.of(
+        "You have joined the party channel.",
+        "You are already in the party channel."
+    );
+
+    static final List<String> PARTY_LEAVE_MESSAGES = List.of(
+        "You are not in a party and were moved to the ALL channel.",
+        "You must be in a party to join the party channel!",
+        "The party was disbanded because all invites expired and the party was empty.",
+        "You left the party.",
+        "You are not in a party right now."
+    );
+
     private boolean handleChatMode(String msg) {
-        if (msg.equals("You are not in a party and were moved to the ALL channel.") ||
-            msg.equals("You must be in a party to join the party channel!") ||
-            msg.equals("The party was disbanded because all invites expired and the party was empty.")) {
-            GameChat.setChannel(GameChat.Channel.ALL);
+        if (PARTY_JOIN_MESSAGES.contains(msg)) {
+            GameChat.partyStatus(true);
+            return true;
+        }
+        if (PARTY_LEAVE_MESSAGES.contains(msg) || msg.matches(".* disbanded the party!")) {
             GameChat.partyStatus(false);
             return true;
-        }
-        if (msg.equals("You have joined the party channel.") ||
-            msg.equals("You are already in the party channel.")) {
-            GameChat.setChannel(GameChat.Channel.PARTY);
-            return true;
-        }
+        }        
         if (msg.matches("You have joined .* party!") ||
             msg.matches(".* joined the party.") ||
             msg.startsWith("Created a public party! Players can join with")) {
             GameChat.partyStatus(true);
-            return true;
-        }
-        if (msg.equals("You left the party.") ||
-            msg.equals("You are not in a party right now.") ||
-            msg.matches(".* disbanded the party!")) {
-            GameChat.partyStatus(false);
             return true;
         }
         return false;
@@ -149,27 +156,36 @@ public class GameplayHandler implements ChatHandler {
         return me.valkeea.fishyaddons.tracker.fishing.ScStats.getInstance().checkForVial(s);
     }
 
-    private boolean handleApiMessages(String msg) {
+    private boolean checkLocraw(String msg) {
         if (msg.startsWith("{\"server\":")) {
             
             try {
-                var jsonObject = JsonParser.parseString(msg).getAsJsonObject();
+                var json = JsonParser.parseString(msg).getAsJsonObject();
                 String typeKey = "gametype";
+                String serverKey = "server";
+
+                if (json.has(serverKey) && !json.get(serverKey).isJsonNull()) {
+                    if ("limbo".equals(json.get(serverKey).getAsString())) {
+                        GameMode.leftSkyblock();
+                        SkyblockAreas.setIsland(Island.LIMBO);
+                        return false;
+                    }
+                }
                 
                 String gametype = null;
-                if (jsonObject.has(typeKey) && !jsonObject.get(typeKey).isJsonNull()) {
-                    gametype = jsonObject.get(typeKey).getAsString();
+                if (json.has(typeKey) && !json.get(typeKey).isJsonNull()) {
+                    gametype = json.get(typeKey).getAsString();
                 }
                 
                 String map = null;
-                if (jsonObject.has("map") && !jsonObject.get("map").isJsonNull()) {
-                    map = jsonObject.get("map").getAsString();
+                if (json.has("map") && !json.get("map").isJsonNull()) {
+                    map = json.get("map").getAsString();
                 }
                 
                 return checkGameType(gametype, map);
                 
             } catch (JsonSyntaxException | IllegalStateException e) {
-                System.err.println("[FishyAddons] Failed to parse API message: " + e.getMessage());
+                System.err.println("[FishyAddons] Failed to parse locraw: " + e.getMessage());
             }
         }
         return false;

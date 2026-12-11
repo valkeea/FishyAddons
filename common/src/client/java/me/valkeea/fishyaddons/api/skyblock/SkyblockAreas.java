@@ -33,6 +33,7 @@ public class SkyblockAreas {
         CI_HOTSPOT("crimson_hotspot", false),
         RIFT("the_rift"),
         LOTUS("lotus_atoll", false),
+        LIMBO("limbo", false),
         NA("unknown");
 
         private final String key;
@@ -139,6 +140,10 @@ public class SkyblockAreas {
 
     public static boolean isSafari() {
         return currentIsland == Island.SAFARI;
+    }
+
+    public static boolean isLimbo() {
+        return currentIsland == Island.LIMBO;
     }
 
     public static boolean isRainArea() {

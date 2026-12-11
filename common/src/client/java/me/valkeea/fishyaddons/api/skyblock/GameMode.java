@@ -65,7 +65,7 @@ public class GameMode {
         var mc = Minecraft.getInstance();
         if (mc.level == null || mc.level.getScoreboard().getObjectives().isEmpty()) {
             isInSkyblock = false;
-            WorldEvent.getInstance().reCheck(100);
+            if (!SkyblockAreas.isLimbo()) WorldEvent.getInstance().reCheck(100);
             return;
         }
 

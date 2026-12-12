@@ -48,12 +48,12 @@ public final class ProfitTracker {
     }
 
     @VCListener({
-        BooleanKey.HUD_PROFIT_ENABLED, BooleanKey.ITEM_PRICE_TT,
-        BooleanKey.HUD_COLLECTION_ENABLED, BooleanKey.TRACKER_NOTIS}
+        BooleanKey.HUD_PROFIT_TRACKER, BooleanKey.ITEM_PRICE_TT,
+        BooleanKey.HUD_COLLECTION, BooleanKey.TRACKER_NOTIS}
     )
     public static void refresh() {
-        boolean hud = Config.get(BooleanKey.HUD_PROFIT_ENABLED);
-        boolean collection = Config.get(BooleanKey.HUD_COLLECTION_ENABLED);
+        boolean hud = Config.get(BooleanKey.HUD_PROFIT_TRACKER);
+        boolean collection = Config.get(BooleanKey.HUD_COLLECTION);
         boolean tt = Config.get(BooleanKey.ITEM_PRICE_TT);
         boolean notify = hud && Config.get(BooleanKey.TRACKER_NOTIS);
         boolean sack = hud || collection;
@@ -73,11 +73,15 @@ public final class ProfitTracker {
     public static boolean trackingInventory() { return config.inventory && trackableArea;}
     public static boolean notifyDrops() { return config.notifyDrops;}
     public static boolean priceTt() { return config.priceTt;}
-    public static boolean profitHud() { return config.hud && trackableArea;}
     
     public static void refreshPrices() {
         var service = PriceServiceManager.getInstanceOrNull();
         if (service != null ) service.refreshAllAsync();
+    }
+
+    public static void shutdown() {
+        TrackerProfiles.clearDefault();
+        PriceServiceManager.shutdown();
     }
 
     public static boolean handleChat(String s) {

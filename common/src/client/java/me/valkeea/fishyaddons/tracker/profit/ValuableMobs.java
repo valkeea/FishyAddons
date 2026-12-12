@@ -2,18 +2,19 @@ package me.valkeea.fishyaddons.tracker.profit;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 
 import me.valkeea.fishyaddons.util.NearbyEntities;
+import me.valkeea.fishyaddons.vconfig.api.BooleanKey;
+import me.valkeea.fishyaddons.vconfig.api.Config;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
-public class ValuableMobs {
+public final class ValuableMobs {
     private static boolean foundVal = false;
     private static boolean enabled = false;
 
@@ -21,28 +22,17 @@ public class ValuableMobs {
     private static final List<ValuableMobInfo> valuableMobList = new ArrayList<>();
 
     private static final List<String> TRACKED_NAMES = List.of(
-        "ragnarok", "minos inquisitor", "titanoboa",
+        "ragnarok", "lord jawbus", "thunder", "minos inquisitor",
+        "minotaur", "minos champion", "titanoboa", "giant isopod", "great white shark",
+        "grim reaper", "ent", "water hydra", "abyssal miner",
         "wiki tiki", "sphinx", "king minos", "manticore", "yeti",
         "reindrake", "scuttler", "littlefoot", "nessie"
     );
-
-    // --- Recent Mob Deaths ---
-    private static final Map<String, DeadMob> deadMobs = new java.util.HashMap<>();
-    private static final double DEATH_MATCH_DISTANCE = 6.0;
-    private static final long DEATH_CACHE_DURATION = 2000;    
 
     // -- Global name pattern ---
     private static final Pattern MOB_INFO_PATTERN = Pattern.compile(
         ".*\\[Lv(\\d{1,4})\\]\\s*[^\\w]*(.+?)\\s+[\\d,]+(?:\\.\\d+)?(?:[KMB])?/[\\d,]+(?:\\.\\d+)?(?:[KMB])?❤.*",
         Pattern.CASE_INSENSITIVE
-    );
-
-    // -- Inventory Tracking ---
-
-    // Trigger inventory tracking
-    private static final List<String> MOB_NAMES = List.of(
-        "lord jawbus", "thunder", "minotaur", 
-        "minos champion", "night squid", "giant isopod"
     );
 
     private static final List<String> PLAYER_NAMES = List.of(
@@ -62,15 +52,14 @@ public class ValuableMobs {
     static {
         ALL_VALUABLE_NAMES = java.util.stream.Stream.of(
             TRACKED_NAMES.stream(),
-            PLAYER_NAMES.stream(),
-            MOB_NAMES.stream()
+            PLAYER_NAMES.stream()
         ).flatMap(s -> s).collect(java.util.stream.Collectors.toSet());
     }  
 
     private ValuableMobs() {}
 
     public static void refresh() {
-        enabled = me.valkeea.fishyaddons.vconfig.api.Config.get(me.valkeea.fishyaddons.vconfig.api.BooleanKey.HUD_HEALTH_ENABLED);
+        enabled = Config.get(BooleanKey.HUD_MOB_HEALTH);
     }
 
     public static boolean displayOn() {
@@ -191,17 +180,11 @@ public class ValuableMobs {
         }
 
     }
-    
-    private record DeadMob(String name, Vec3 position, long timestamp) {}
 
     public static void onEntityAdded(net.minecraft.world.entity.Entity entity) {
         if (entity instanceof Player player) {
             String displayName = NearbyEntities.extractDisplayName(player);
-
-            if (isValuablePlayerEntity(displayName, player)) {
-                foundVal = true;
-                InventoryTracker.onValuableFound();
-            }
+            if (isValuablePlayerEntity(displayName, player)) foundVal = true;
         }
     }
 
@@ -209,17 +192,9 @@ public class ValuableMobs {
      * Called from NearbyEntities tick scan after collecting all tracked or valuable entities
      */
     public static void update(java.util.List<ArmorStand> valArmorStands) {
-
-        long now = System.currentTimeMillis();
-        deadMobs.entrySet().removeIf(e -> now - e.getValue().timestamp() > DEATH_CACHE_DURATION);
-        
         if (valArmorStands.isEmpty()) {
             if (foundVal) {
                 foundVal = false;
-                InventoryTracker.onValuableGone();
-                valuableMobList.forEach(vmi -> {
-                    if (!hasRecentDeath(vmi)) recordDeath(vmi, now);
-                });
                 valuableMobList.clear();
             }
             return;
@@ -229,14 +204,10 @@ public class ValuableMobs {
             boolean stillExists = valArmorStands.stream().anyMatch(
                 e -> e.getId() == vmi.getId() && vmi.health.getHealthPercent() > 0
             );
-            if (!stillExists && !hasRecentDeath(vmi)) recordDeath(vmi, now);
             return !stillExists;
         });
 
-        if (!foundVal) {
-            foundVal = true;
-            InventoryTracker.onValuableFound();
-        }
+        if (!foundVal) foundVal = true;
     }  
 
     /**
@@ -302,16 +273,7 @@ public class ValuableMobs {
             }
         }            
 
-        // Inventory tracking
-        boolean triggersInventoryTracking = false;
-        for (String valuableMob : MOB_NAMES) {
-            if (lowerCleanedName.contains(valuableMob)) {
-                triggersInventoryTracking = true;
-                break;
-            }
-        }
-
-        return isTrackedMob || triggersInventoryTracking;
+        return isTrackedMob;
     }
 
     private static void displayUpdate(String labelText, ArmorStand armorStand, String mobName, boolean isPlayerEntity) {
@@ -368,25 +330,5 @@ public class ValuableMobs {
 
     public static boolean hasTrackedMobs() {
         return !valuableMobList.isEmpty();
-    }
-    
-    private static boolean hasRecentDeath(ValuableMobInfo vmi) {
-        long now = System.currentTimeMillis();
-        for (DeadMob deadMob : deadMobs.values()) {
-            if (now - deadMob.timestamp() > DEATH_CACHE_DURATION) continue;
-            
-            if (deadMob.name().equalsIgnoreCase(vmi.getName())) {
-                double distance = vmi.getPosition().distanceTo(deadMob.position());
-                if (distance <= DEATH_MATCH_DISTANCE) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-    
-    private static void recordDeath(ValuableMobInfo vmi, long timestamp) {
-        deadMobs.put(vmi.getName() + "_" + timestamp, 
-            new DeadMob(vmi.getName(), vmi.getPosition(), timestamp));
     }
 }

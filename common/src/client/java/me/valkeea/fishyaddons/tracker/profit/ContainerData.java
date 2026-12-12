@@ -9,7 +9,10 @@ import it.unimi.dsi.fastutil.objects.Object2IntArrayMap;
 import me.valkeea.fishyaddons.compat.McApi;
 import me.valkeea.fishyaddons.event.impl.FaEvents;
 import me.valkeea.fishyaddons.event.impl.ScreenCloseEvent;
+import me.valkeea.fishyaddons.tracker.profit.InventoryChannel.PendingDelta;
 import me.valkeea.fishyaddons.tracker.profit.ProfitUtil.Contents;
+import me.valkeea.fishyaddons.vconfig.api.BooleanKey;
+import me.valkeea.fishyaddons.vconfig.api.Config;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
@@ -36,7 +39,23 @@ public final class ContainerData {
 
     public static Object2IntArrayMap<StrongKey> getSackEntries() {
         return hasSackData() ? new Object2IntArrayMap<>(container) : new Object2IntArrayMap<>();
-    }   
+    }
+
+    /**
+     * Cross reference a pending delta with the current container data to determine the adjusted net value.
+     */
+    static int fromExternalSource(String id, PendingDelta d) {
+        if (container.isEmpty()) return d.net();
+        boolean hasUuid = !d.uuid().isBlank();
+        int storedN = 0;
+        for (var entry : container.object2IntEntrySet()) {
+            var key = entry.getKey();
+            if (hasUuid && key.uuid().equals(d.uuid())) return 0;
+            if (!hasUuid && key.id().equals(id)) storedN += entry.getIntValue();
+        }
+
+        return hasUuid ? d.net() : Math.max(0, d.net() - storedN);
+    }
 
     public static void reset(ScreenCloseEvent e) {
         stored = "";
@@ -250,7 +269,7 @@ public final class ContainerData {
     }
     
     private static boolean enabled() {
-        return ProfitTracker.trackingInventory();
+        return ProfitTracker.trackingInventory() || Config.get(BooleanKey.HUD_SACK_DISPLAY);
     }
 
     @FunctionalInterface

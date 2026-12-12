@@ -9,11 +9,13 @@ import me.valkeea.fishyaddons.feature.skyblock.WeatherTracker;
 import me.valkeea.fishyaddons.feature.waypoints.NpcLocation;
 import me.valkeea.fishyaddons.feature.waypoints.NpcWaypoints;
 import me.valkeea.fishyaddons.feature.waypoints.TempWaypoint;
+import me.valkeea.fishyaddons.tracker.profit.InventoryChannel;
 import me.valkeea.fishyaddons.util.TabScanner;
 import me.valkeea.fishyaddons.util.ZoneUtils;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLevelEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 
 @SuppressWarnings("squid:S6548")
 public class WorldEvent {
@@ -26,17 +28,17 @@ public class WorldEvent {
     private boolean pendingBypass = false;
     private boolean timedCheck = false;
 
-    private int scoreboardDelay = 0;
+    private int buffer = 0;
 
     public static void init() {
-        ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register((mc, level) -> INSTANCE.onWorldLoad());
-        ClientTickEvents.END_CLIENT_TICK.register(mc -> INSTANCE.onTick(mc));
+        ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register(INSTANCE::onWorldLoad);
+        ClientTickEvents.END_CLIENT_TICK.register(INSTANCE::onTick);
     }
 
-    private void onWorldLoad() {
+    private void onWorldLoad(Minecraft mc, ClientLevel level) {
 
         updateRulesNextTick = true;
-        scoreboardDelay = 180;
+        buffer = 180;
 
         PetInfo.onWorldLoad();
         SkyblockAreas.reset();
@@ -46,6 +48,7 @@ public class WorldEvent {
         NpcLocation.clearCache();
         NetworkMetrics.reset();
         TabScanner.reset();
+        InventoryChannel.ready(mc, false);
         
         if (pendingBypass) {
             checkBypass = true;
@@ -70,16 +73,16 @@ public class WorldEvent {
         }
 
         if (updateRulesNextTick || timedCheck) {
-            if (scoreboardDelay > 0) scoreboardDelay--;
+            if (buffer > 0) buffer--;
 
-            if (scoreboardDelay == 0) {
+            if (buffer == 0) {
                 timedCheck = false;
                 GameMode.getInstance().updateSkyblockStatus();
+                InventoryChannel.ready(mc, true);
                 ZoneUtils.update();
                 updateRulesNextTick = false;
-                scoreboardDelay = 100;
-
-            } else if (scoreboardDelay == 1) {
+                buffer = 100;
+            } else if (buffer == 1) {
                 ClientConnected.triggerAction();
                 PetInfo.onTablistReady();
             }
@@ -96,7 +99,7 @@ public class WorldEvent {
     
     public void reCheck(int delay) {
         timedCheck = true;
-        scoreboardDelay = delay;
+        buffer = delay;
     }
 
     private WorldEvent() {}

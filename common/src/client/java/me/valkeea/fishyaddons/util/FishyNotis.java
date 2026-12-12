@@ -1,6 +1,7 @@
 package me.valkeea.fishyaddons.util;
 
 import me.valkeea.fishyaddons.tool.FishyMode;
+import me.valkeea.fishyaddons.util.text.ChatButton;
 import me.valkeea.fishyaddons.util.text.Color;
 import me.valkeea.fishyaddons.vconfig.api.BooleanKey;
 import me.valkeea.fishyaddons.vconfig.api.Config;
@@ -8,6 +9,7 @@ import me.valkeea.fishyaddons.vconfig.ui.render.VCText;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.HoverEvent.ShowText;
 import net.minecraft.network.chat.Style;
 
@@ -55,7 +57,12 @@ public class FishyNotis {
     /** Send styled text as is */
     public static void alert(Component message) {
         chat(message);
-    }    
+    }
+
+    /** Send plain string as is */
+    public static void alert(String message) {
+        chat(Component.literal(message));
+    }
 
     public static void off(String message) {
         Component styledMsg = Component.literal(message).withStyle(style -> style.withColor(ChatFormatting.GRAY));
@@ -67,6 +74,11 @@ public class FishyNotis {
         Component styledMsg = Component.literal(message).withStyle(style -> style.withColor(ChatFormatting.GRAY));
         Component on = Component.literal(" ON").withStyle(style -> style.withColor(0xCCFFCC));
         chat(prefix().copy().append(styledMsg).append(on));
+    }
+
+    public static void toggle(String message, boolean state) {
+        Component status = Component.literal(state ? " ON" : " OFF").withStyle(style -> style.withColor(state ? 0xCCFFCC : 0xFF8080));
+        send(Component.literal(message).append(status));
     }
 
     /** warning / notice for issues */
@@ -113,22 +125,27 @@ public class FishyNotis {
         var text = Component.literal("Copied to clipboard").withStyle(s -> s.withColor(ChatFormatting.GRAY).withHoverEvent(event));
         send(text);
     }
-
-    public static void bookNoti(Component styledItemName) {
+    
+    public static void trackerNoti(Component styledItemName, String priceStr, int quantity, Runnable onAccept) {
         if (Config.get(BooleanKey.TRACKER_NOTIS)) {
-            var prefix = VCText.header("BOOK DROP! ", Style.EMPTY.withBold(true));
-            var message = prefix.copy().append(styledItemName);
+
+            var prefix = ChatButton.styledCallback(
+                VCText.themeWave("TRACKED DROP! ",
+                Style.EMPTY.withBold(true)
+                .withHoverEvent(
+                    new HoverEvent.ShowText(
+                        Component.literal("§8Click to delete this drop\nfrom the currently active tracker")
+                    ))
+                ), onAccept
+            );
+
+            var message = prefix.copy().append(styledItemName)
+            .append(Component.literal(quantity > 1 ? " §8x" + quantity : ""))
+            .append(Component.literal(priceStr.isBlank() ? "" : priceStr));
+
             FishyNotis.alert(message);
         }
     }
-    
-    public static void trackerNoti(Component styledItemName, int quantity) {
-        if (Config.get(BooleanKey.TRACKER_NOTIS)) {
-            var prefix = VCText.header("TRACKED DROP! ", Style.EMPTY.withBold(true));
-            var message = prefix.copy().append(styledItemName).append(Component.literal(quantity > 1 ? " §8x" + quantity : ""));
-            FishyNotis.alert(message);
-        }
-    }    
 
     public static void helpNoti() {
         int theme = FishyMode.getCmdColor();
@@ -250,7 +267,7 @@ public class FishyNotis {
         chat(Component.literal("§3/fp clear §8- §7Clear current data"));
         chat(Component.literal("§3/fp refresh §8- §7Manually refresh cached prices"));
         chat(Component.literal("§3/fp stats §8- §7Show session/profile stats"));
-        chat(Component.literal("§3/fp price <amount> <item> §8- §7Check and update price"));
+        chat(Component.literal("§3/fp price <amount> <item> §8- §7Check a price"));
         chat(Component.literal("§3/fp profile §8- §7Show current/all profiles"));
         chat(Component.literal("§3/fp profile <name> §8- §7Create or switch to a profile"));
         chat(Component.literal("§3/fp profile rename <oldName> <newName> §8- §7Rename a profile"));

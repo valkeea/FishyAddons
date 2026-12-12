@@ -1,7 +1,7 @@
 package me.valkeea.fishyaddons.listener;
 
 import me.valkeea.fishyaddons.feature.skyblock.PetInfo.ActivePet;
-import me.valkeea.fishyaddons.tracker.PriceUtil;
+import me.valkeea.fishyaddons.tracker.profit.ProfitTracker;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 
 public class ClientStop {
@@ -75,7 +75,7 @@ public class ClientStop {
     private static void saveEffectTimers() {
         var effects = me.valkeea.fishyaddons.feature.skyblock.timer.EffectTimers.getInstance();
         try {
-            if (me.valkeea.fishyaddons.vconfig.api.Config.get(me.valkeea.fishyaddons.vconfig.api.BooleanKey.HUD_EFFECTS_ENABLED)) {
+            if (me.valkeea.fishyaddons.vconfig.api.Config.get(me.valkeea.fishyaddons.vconfig.api.BooleanKey.HUD_TEMPORARY_EFFECTS)) {
                 effects.shutdown();
             }
         } catch (Exception e) {
@@ -97,9 +97,9 @@ public class ClientStop {
 
     private static void shutdown() {
         try {
-            PriceUtil.shutdown();
+            ProfitTracker.shutdown();
         } catch (Exception e) {
-            System.err.println("ClientStop: Failed to shutdown PriceUtil: " + e.getMessage());
+            System.err.println("ClientStop: Failed to shutdown ProfitTracker: " + e.getMessage());
         }
         try {
             ActivePet.shutdown();

@@ -11,13 +11,11 @@ import me.valkeea.fishyaddons.event.impl.FaEvents;
 import me.valkeea.fishyaddons.event.impl.GameMessageEvent;
 import me.valkeea.fishyaddons.feature.qol.NetworkMetrics;
 import me.valkeea.fishyaddons.feature.skyblock.CatchAlert;
-import me.valkeea.fishyaddons.tracker.profit.InventoryTracker;
 import me.valkeea.fishyaddons.util.TabScanner;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket;
-import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
@@ -40,21 +38,6 @@ public class MixinClientPlayNetworkHandler {
     )
     private void onTab(ClientboundPlayerInfoUpdatePacket packet, CallbackInfo ci) {
         TabScanner.onUpdate(packet);
-    }     
-    
-    @Inject(
-        method = "handleContainerSetSlot",
-        at = @At("TAIL")
-    )
-    private void onSlotUpdate(ClientboundContainerSetSlotPacket packet, CallbackInfo ci) {
-        if (packet.getContainerId() == 0) {
-            int slotId = packet.getSlot();
-            var stack = packet.getItem();
-            
-            if (!stack.isEmpty() && (slotId < 5 || slotId > 8)) {
-                InventoryTracker.onItemAdded(stack);
-            }
-        }
     }
 
     @Inject(

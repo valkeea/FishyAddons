@@ -5,6 +5,7 @@
 	"mixins": [
 		"ChatHudAccessor",
 		"AbstractContainerScreenAccessor",
+		"MixinAbstractContainerMenu",		
 		"MixinAbstractContainerScreenInput",
 		"MixinAbstractContainerScreenRender",		
 		"MixinAbstractContainerScreenSlot",
@@ -31,6 +32,7 @@
 		"MixinInGameHud",
 		"MixinInGameHudFireOverlay",
 		"MixinInGameHudSidebar",
+		"MixinInventory",
 		"MixinInventoryScreen",
 		"MixinKeyboard",
 		"MixinLivingEntityRenderer",

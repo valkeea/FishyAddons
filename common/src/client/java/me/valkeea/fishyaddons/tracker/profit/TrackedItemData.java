@@ -1,385 +1,216 @@
 package me.valkeea.fishyaddons.tracker.profit;
 
-import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicLong;
 
-import org.jetbrains.annotations.Nullable;
+import org.jetbrains.annotations.NotNull;
 
-import me.valkeea.fishyaddons.api.hypixel.PriceService;
 import me.valkeea.fishyaddons.api.hypixel.PriceServiceManager;
-import net.minecraft.network.chat.Component;
+import me.valkeea.fishyaddons.event.EventGroup;
+import me.valkeea.fishyaddons.event.impl.FaEvents;
+import me.valkeea.fishyaddons.tracker.monitoring.UptimeTracker;
+import me.valkeea.fishyaddons.tracker.profit.TrackerProfiles.TrackerData;
+import me.valkeea.fishyaddons.vconfig.annotation.VCListener;
+import me.valkeea.fishyaddons.vconfig.annotation.VCModule;
+import me.valkeea.fishyaddons.vconfig.api.IntKey;
+import me.valkeea.fishyaddons.vconfig.api.StringKey;
 
-public class TrackedItemData {
+@VCModule
+public final class TrackedItemData {
     private static final Map<String, Integer> itemCounts = new ConcurrentHashMap<>();
-    private static final List<String> seenUUIDs = new CopyOnWriteArrayList<>();
-    
-    // Pending drops from chat, waiting for inventory confirmation
-    private static final List<PendingDrop> pendingChatDrops = new CopyOnWriteArrayList<>();
-    private static final long PENDING_DROP_WINDOW = 2000;
-    
-    private static class PendingDrop {
-        final String itemName;
-        final long timestamp;
-        int quantity;
+    private static final UptimeTracker uptime = new UptimeTracker(120, true);
+    private static final AtomicLong lastActivity = new AtomicLong(0);
+    private static final EventGroup events = new EventGroup();
 
-        PendingDrop(String itemName, int quantity) {
-            this.itemName = itemName;
-            this.quantity = quantity;
-            this.timestamp = System.currentTimeMillis();
-        }
-        
-        boolean isExpired() {
-            return System.currentTimeMillis() - timestamp > PENDING_DROP_WINDOW;
-        }
-
-        void updateQuantity(int newQuantity) {
-            this.quantity = newQuantity;
-        }
-    }
-
-    private static long sessionStartTime = System.currentTimeMillis();
-    private static long lastActivityTime = System.currentTimeMillis();
-    private static long totalPausedTime = 0;
-
-    private static final long INACTIVITY_THRESHOLD = 3L * 60 * 1000;
+    private static Set<String> ignored = new HashSet<>();
     private static double sessionCoins = 0.0;
-    
-    /**
-     * Register a drop detected from chat. This creates a pending drop, which
-     * will be matched with inventory tracking to avoid duplicates.
-     * 
-     * @param itemName The normalized item name
-     * @param quantity The quantity dropped
-     * @param isBook Whether this is a book drop (noti styling)
-     */
-    public static void registerPendingDrop(String itemName, int quantity) {
-        if (itemName == null || itemName.trim().isEmpty()) return;
-        String normalizedName = normalizeItemName(itemName);
-        pendingChatDrops.add(new PendingDrop(normalizedName, quantity));
-        cleanupExpiredPendingDrops();
-    }
-    
-    private static void cleanupExpiredPendingDrops() {
-        pendingChatDrops.removeIf(PendingDrop::isExpired);
+
+    static void init(boolean v) {
+        events.subscribe(v, () -> {
+            events.add(FaEvents.XP_GAIN.register(e -> {
+                if (!"Carpentry".equals(e.skill)) {
+                    if (uptime.isPaused()) DisplayData.setDirty();
+                    uptime.keepAlive();
+                    lastActivity.set(System.currentTimeMillis());
+                }
+            }));
+        });
     }
 
-    /** Overload for non-book chat or sack drops */
-    public static void addDrop(String itemName, int quantity) {
-        addDrop(itemName, quantity, null, null);
+    @VCListener(ints = IntKey.PROFIT_INACTIVITY_S)
+    private static void onProfitInactivityChange(int s) {
+        uptime.setThreshold(s);
     }
 
-    /** Overload for book chat drops */
-    public static void addDrop(String itemName, int quantity, Component originalMessage) {
-        addDrop(itemName, quantity, originalMessage, null);
-    }
+    @VCListener(strings = StringKey.PROFIT_IGNORED)
+    private static void onExcludedItemsChange(String items) {
+        ignored.clear();
 
-    /** Overload for item drops */
-    public static DropResult addDrop(String itemName, int quantity, String uuid) {
-        return addDrop(itemName, quantity, null, uuid);
-    }    
-    
-    /**
-     * Add a drop to tracking.
-     * 
-     * @param itemName The item name
-     * @param quantity The quantity
-     * @param originalMessage Original chat message (for book rarity detection)
-     * @param uuid The UUID of the item from inventory (null for chat-only drops)
-     * @return DropResult indicating if already counted and if notification should be sent
-     */
-    public static DropResult addDrop(String itemName, int quantity, @Nullable Component dropMsg, @Nullable String uuid) {
-        if (itemName == null || itemName.trim().isEmpty()) return new DropResult(false, false);
-
-        long currentTime = System.currentTimeMillis();
-        long timeSinceLastActivity = currentTime - lastActivityTime;
-        
-        if (timeSinceLastActivity > INACTIVITY_THRESHOLD) {
-            totalPausedTime += timeSinceLastActivity;
-        }
-
-        lastActivityTime = currentTime;
-
-        String normalizedName;
-
-        if (dropMsg != null && dropMsg.getString().toLowerCase().contains("enchanted book")) {
-            itemName = "enchantment " + itemName;
-            boolean isUltimate = extractBookRarity(itemName, dropMsg);
-            normalizedName = isUltimate && !itemName.contains("ultimate") ? "ultimate " + itemName : itemName;
-        } else {
-            normalizedName = normalizeItemName(itemName);
-        }
-        
-        if (uuid != null && seenUUIDs.contains(uuid)) {
-            return new DropResult(true, false);
-        }
-
-        return potentialNewDrop(normalizedName, quantity, uuid);
-    }
-
-    private static DropResult potentialNewDrop(String normalizedName, int quantity, @Nullable String uuid) {
-
-        PendingDrop matching = null;
-        for (var pending : pendingChatDrops) {
-            if (pending.itemName.equals(normalizedName) && !pending.isExpired()) {
-                matching = pending;
-                break;
+        if (items != null && !items.isBlank()) {
+            for (var i : items.split(",")) {
+                if (i != null && !i.isBlank()) ignored.add(i);
             }
         }
-        
-        boolean wasPending = matching != null;
-        
-        if (wasPending) {
-            if (quantity < matching.quantity) {
-                matching.updateQuantity(matching.quantity - quantity);
-            } else {
-                pendingChatDrops.remove(matching);
-            }
-        }
-        
-        if (uuid != null) seenUUIDs.add(uuid);
-        
-        itemCounts.merge(normalizedName, quantity, (oldVal, newVal) -> oldVal + newVal);
-        return new DropResult(false, !wasPending);
+
+        DisplayData.setDirty();
     }
 
-    /**
-     * @param itemName The raw item name
-     * @return The price, or estimated value if not found
-     */
-    public static double getPrice(String itemName) {
-        if (itemName == null || itemName.trim().isEmpty()) {
-            return 0.0;
-        }
-        
-        String normalizedName = normalizeItemName(itemName);
-        
-        double price = 0.0;
-        var priceService = PriceServiceManager.getInstanceOrNull();
-        if (priceService == null) return 0.0;
-        
-        price = priceService.getPrice(normalizedName);
-
-        if (price <= 0) {
-            if (itemName.matches(".*\\b([1-9]|10)\\b$")) {
-                price = getBookPrice(normalizedName, priceService);
-            }
-        }
-        
-        return price <= 0 ? getEstimatedValue(normalizedName) : price;
+    /** Requires recent activity within the last 5 seconds to accept inventory drops. */
+    public static boolean acceptsInventory() {
+        return System.currentTimeMillis() - lastActivity.get() < 5000;
     }
 
-    /**
-     * Get prices for all tracked items.
-     */
-    public static Map<String, Double> getPrices() {
-        
-        var itemNames = getAllItems().keySet();
-        Map<String, Double> results = new HashMap<>();
-        
-        if (itemNames == null || itemNames.isEmpty()) {
-            return results;
-        }
-        
-        List<String> normalizedNames = new ArrayList<>();
-        for (String itemName : itemNames) {
-            normalizedNames.add(normalizeItemName(itemName));
-        }
-        
-        var priceService = PriceServiceManager.getInstanceOrNull();
-        if (priceService != null) {
+    /** Requires recent activity within the last 30 seconds to accept sack drops. */
+    public static boolean acceptsSack() {
+        return System.currentTimeMillis() - lastActivity.get() < 30000;
+    }
 
-            var fetchedPrices = priceService.getPrices(normalizedNames);
-            for (var entry : fetchedPrices.entrySet()) {
-                double price = entry.getValue();
-                if (price <= 0) price = getEstimatedValue(entry.getKey());
-                if (price > 0) results.put(entry.getKey(), price);
+    public static boolean hasData() {
+        return !itemCounts.isEmpty() || sessionCoins > 0;
+    }
+    
+    public static void addDrop(String id, int n) {
+        if (!(id == null || id.isBlank() || ignored.contains(id))) {
+            uptime.keepAliveOrStart();
+            itemCounts.merge(id, n, (oldVal, newVal) -> oldVal + newVal);
+            DisplayData.setDirty();
+        }
+    }
+
+    public static void addDrops(List<ChatChannel.ParseResult> drops) {
+        if (drops != null && !drops.isEmpty()) {
+            uptime.keepAliveOrStart();
+            for (var drop : drops) {
+                if (!(drop == null || drop.id.isBlank() || ignored.contains(drop.id))) {
+                    itemCounts.merge(drop.id, drop.n, (oldVal, newVal) -> oldVal + newVal);
+                }
+            }
+            DisplayData.setDirty();
+        }
+    }
+
+    public static void addCoins(double coinAmount) {
+        sessionCoins += coinAmount;
+        DisplayData.setDirty();
+    }
+
+    /** Get prices for all tracked items. */
+    public static Map<String, Double> allPrices() {
+        
+        var ids = allItems().keySet();
+        var results = new HashMap<String, Double>();
+        if (ids == null || ids.isEmpty()) return results;
+        
+        List<String> normalized = ids.stream().map(TrackedItemData::clean).toList();
+        
+        var service = PriceServiceManager.getInstanceOrNull();
+        if (service != null) {
+
+            var data = service.getPrices(normalized);
+            for (var e : data.entrySet()) {
+                double price = e.getValue();
+                if (price <= 0) price = ProfitUtil.getEstimatedValue(e.getKey());
+                if (price > 0) results.put(e.getKey(), price);
             }
         }
         
         return results;
     }
 
-    private static double getBookPrice(String normalized, PriceService priceService) {
-        double price = 0.0;
-        var ultimate = "enchantment ultimate " + normalized;
-        price = priceService.getPrice(ultimate);
-
-        if (price <= 0) {
-            var enchantment = "enchantment " + normalized;
-            price = priceService.getPrice(enchantment);
-        }
-
-        return price;
+    public static String ratePerHour() {
+        return ProfitUtil.format(uptime.isStarted()
+            ? getTotalSessionValue() / Math.max(1, getUptimeMinutes()) * 60.0
+            : 0.0);
     }
 
-    private static double getEstimatedValue(String itemName) {
-        // Npc prices
-        switch (itemName.toLowerCase()) {
-            case "enchanted book":
-                return 1.0;
-            case "ender chestplate", "ender leggings", "ender boots", "ender helmet":
-                return 10000.0;
-            case "crown of greed":
-                return 1000000.0;
-            default:
-                return 2.0;
-        }
-    }
-
-    public static String normalizeItemName(String itemName) {
-        return itemName
-            .replaceAll("§[0-9A-FK-ORa-fk-or]", "")
-            .replaceAll("[^\\p{L}\\p{Nd}\\s]", "")
-            .trim()
-            .toLowerCase();
-    }
-    
-    /**
-     * Result of adding a drop
-     */
-    public static class DropResult {
-        public final boolean alreadyCounted;
-        public final boolean shouldNotify;
-        
-        public DropResult(boolean alreadyCounted, boolean shouldNotify) {
-            this.alreadyCounted = alreadyCounted;
-            this.shouldNotify = shouldNotify;
-        }
-    }
-
-    public static boolean extractBookRarity(String itemName, Component styled) {
-        for (Component sibling : styled.getSiblings()) {
-            String siblingText = sibling.getString().toLowerCase().trim();
-            if (siblingText.contains(itemName.toLowerCase().trim())) {
-                String style = sibling.getStyle().toString();
-                if (style.contains("light_purple") || style.contains("magenta")) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    public static boolean isItemTracked(String itemName) {
-        if (itemName == null || itemName.trim().isEmpty()) return false;
-        String normalizedName = normalizeItemName(itemName);
-        return itemCounts.containsKey(normalizedName);
-    }
-    
-    public static void addCoins(double coinAmount) {
-        sessionCoins += coinAmount;
-    }
-    
-    public static double getSessionCoins() {
-        return sessionCoins;
-    }
-    
-    public static Map<String, Integer> getAllItems() {
-        return new HashMap<>(itemCounts);
-    }
-    
-    public static void clearAll() {
-        itemCounts.clear();
-        sessionCoins = 0.0;
-        sessionStartTime = System.currentTimeMillis();
-        lastActivityTime = System.currentTimeMillis();
-        totalPausedTime = 0;
-        pendingChatDrops.clear();
-        seenUUIDs.clear();
-    }
-    
-    public static long getSessionStartTime() {
-        return sessionStartTime;
-    }
-
-    public static long getTotalDurationMinutes() {
-
-        long currentTime = System.currentTimeMillis();
-        long totalElapsed = currentTime - sessionStartTime;
-        long currentPausedTime = totalPausedTime;
-        long timeSinceLastActivity = currentTime - lastActivityTime;
-
-        if (timeSinceLastActivity > INACTIVITY_THRESHOLD) {
-            currentPausedTime += timeSinceLastActivity;
-        }
-        
-        long activeTime = totalElapsed - currentPausedTime;
-        return Math.max(0, activeTime) / (60 * 1000);
-    }
-    
-    public static boolean isCurrentlyPaused() {
-        long timeSinceLastActivity = System.currentTimeMillis() - lastActivityTime;
-        return timeSinceLastActivity > INACTIVITY_THRESHOLD;
-    }
-    
-    public static long getInactiveMinutes() {
-        if (!isCurrentlyPaused()) return 0;
-        long timeSinceLastActivity = System.currentTimeMillis() - lastActivityTime;
-        return timeSinceLastActivity / (60 * 1000);
-    }
-    
-    public static boolean hasData() {
-        return !itemCounts.isEmpty();
-    }
-    
-    /** Get the total number of unique items tracked */
-    public static int getTotalItemCount() {
-        return itemCounts.values().stream().mapToInt(Integer::intValue).sum();
-    }
-
-    /** Get the quantity of a specific item */
-    public static int getItemCount(String itemName) {
-        return itemCounts.getOrDefault(normalizeItemName(itemName), 0);
-    }
-    
     /**
      * Get the total session value including coins and all tracked items.
      */
     public static double getTotalSessionValue() {
         double totalValue = sessionCoins;
         
-        for (Map.Entry<String, Integer> entry : itemCounts.entrySet()) {
-            String itemName = entry.getKey();
-            int quantity = entry.getValue();
-            double unitPrice = getPrice(itemName);
-            totalValue += unitPrice * quantity;
+        for (var e : itemCounts.entrySet()) {
+            String id = e.getKey();
+            int n = e.getValue();
+            double unitPrice = ProfitUtil.getPrice(id);
+            totalValue += unitPrice * n;
         }
         return totalValue;
     }
-    
-    // --- State accessors for profile management ---
-    public static long getLastActivityTime() {
-        return lastActivityTime;
+
+    public static double getSessionCoins() {
+        return sessionCoins;
     }
 
-    public static long getTotalPausedTime() {
-        return totalPausedTime;
+    /** Get the total number of items tracked */
+    public static int plainCount() {
+        return itemCounts.values().stream().mapToInt(Integer::intValue).sum();
     }
 
-    public static void setAllItems(Map<String, Integer> items) {
-        itemCounts.clear();
-        if (items != null) {
-            itemCounts.putAll(items);
+    /** Get the quantity of a specific item */
+    public static int countFor(String id) {
+        return itemCounts.getOrDefault(clean(id), 0);
+    }
+
+    /** Remove a specific quantity of an item from the tracked data */
+    public static void removeItem(String name, int n) {
+        if (name == null || name.trim().isEmpty() || n <= 0) return;
+        
+        String id = clean(name);
+        itemCounts.merge(id, -n, Integer::sum);
+
+        if (itemCounts.getOrDefault(id, 0) <= 0) {
+            itemCounts.remove(id);
         }
+        DisplayData.setDirty();
     }
 
-    public static void setSessionStartTime(long time) {
-        sessionStartTime = time;
+    public static double coinsOnly() {
+        return sessionCoins;
+    }
+    
+    public static Map<String, Integer> allItems() {
+        return new HashMap<>(itemCounts);
     }
 
-    public static void setLastActivityTime(long time) {
-        lastActivityTime = time;
+    public static void setSession(@NotNull TrackerData data) {
+        clear();
+        itemCounts.putAll(data.itemCounts());
+        sessionCoins = data.coins();
+        long now = System.currentTimeMillis();
+        uptime.setStartAt(now - (data.uptime() > 0 ? data.uptime() : 0));
+        uptime.setLastActiveAt(now);
+        DisplayData.setDirty();
+    }
+    
+    public static void clearAll() {
+        clear();
+        DisplayData.setDirty();
     }
 
-    public static void setTotalPausedTime(long time) {
-        totalPausedTime = time;
+    private static void clear() {
+        itemCounts.clear();
+        sessionCoins = 0.0;
+        uptime.reset(true);
+        StorageTraffic.clear();
     }
 
-    private TrackedItemData() {
-        throw new UnsupportedOperationException("Utility class");
+    static long getLastActive() { return uptime.getLastActiveMs();}
+    static long getPausedTime() { return uptime.getDowntimeMs();}
+    public static long getStart() { return uptime.getStart();}
+    public static long getUptimeMinutes() { return uptime.getUptimeMinutes();}
+    public static long getUptimeMs() { return uptime.getUptimeMs();}
+    public static boolean isPaused() { return uptime.isPaused();}
+    public static long getInactiveMinutes() { return uptime.getCurrentDowntimeMs() / (60 * 1000L);}
+
+    private static String clean(String name) {
+        return ProfitUtil.cleanName(name);
     }
+
+    private TrackedItemData() {}
 }

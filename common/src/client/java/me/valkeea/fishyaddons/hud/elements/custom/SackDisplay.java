@@ -7,28 +7,42 @@ import java.util.TreeMap;
 
 import me.valkeea.fishyaddons.hud.base.BaseHudElement;
 import me.valkeea.fishyaddons.hud.base.ContainerElement;
+import me.valkeea.fishyaddons.hud.core.ElementRegistry;
 import me.valkeea.fishyaddons.hud.core.HudDrawer;
 import me.valkeea.fishyaddons.hud.core.HudElementState;
 import me.valkeea.fishyaddons.tracker.profit.ContainerData;
 import me.valkeea.fishyaddons.tracker.profit.ProfitUtil;
+import me.valkeea.fishyaddons.vconfig.annotation.VCListener;
 import me.valkeea.fishyaddons.vconfig.api.BooleanKey;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 
 public class SackDisplay extends BaseHudElement implements ContainerElement {
-    private static final int GAP = 2;
-    private static Map<Component, Component> data = new LinkedHashMap<>();
-    private static int lastHash;
-    private static Component totalLine;
-    private static int w;
-    private static int h;
+    private static SackDisplay display;
+    private final int GAP = 2;
+    private Map<Component, Component> data = new LinkedHashMap<>();
+    private int lastHash;
+    private Component totalLine;
+    private int w;
+    private int h;
 
-    public SackDisplay() {
+    private SackDisplay() {
         super(
-            BooleanKey.SACK_DISPLAY, "Sack Display",
+            BooleanKey.HUD_SACK_DISPLAY,
             100, 30, 12, 0xFF7DFFA6,
             false, false
-        );
+        );  
+    }
+
+    @VCListener(BooleanKey.HUD_SACK_DISPLAY)
+    public static void register(boolean v) {
+        if (v && display == null) {
+            display = new SackDisplay();
+            ElementRegistry.register(display);
+        } else if (!v && display != null) {
+            ElementRegistry.unregister(display);
+            display = null;
+        }
     }
 
     @Override
@@ -62,16 +76,16 @@ public class SackDisplay extends BaseHudElement implements ContainerElement {
             y += mc.font.lineHeight + GAP;
         }
 
-        drawer.drawText(totalLine,0, y, state.color);
+        drawer.drawText(totalLine,0, y, state.color());
         return false; // No post-render actions required
     }
 
     @Override
     public void renderEditingMode(HudDrawer drawer, Minecraft mc, HudElementState state) {
-        drawer.drawText(Component.literal(this.getDisplayName()), state.x, state.y, state.color);
+        drawer.drawText(Component.literal(this.getDisplayName()), state.x(), state.y(), state.color());
     }
 
-    private static boolean updateContent(Minecraft mc) {
+    private boolean updateContent(Minecraft mc) {
         int newHash = ContainerData.getHash();
         if (newHash != lastHash) {
 

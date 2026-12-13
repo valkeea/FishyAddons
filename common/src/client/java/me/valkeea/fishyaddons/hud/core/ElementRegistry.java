@@ -1,7 +1,7 @@
 package me.valkeea.fishyaddons.hud.core;
 
-import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 import me.valkeea.fishyaddons.event.impl.FaEvents;
 import me.valkeea.fishyaddons.feature.qol.ItemSearchOverlay;
@@ -9,21 +9,29 @@ import me.valkeea.fishyaddons.hud.base.ContainerElement;
 import me.valkeea.fishyaddons.hud.elements.custom.*;
 import me.valkeea.fishyaddons.hud.elements.interactive.*;
 import me.valkeea.fishyaddons.hud.elements.segmented.*;
-import me.valkeea.fishyaddons.hud.elements.simple.*;
-import me.valkeea.fishyaddons.hud.ui.EqDisplay;
+import me.valkeea.fishyaddons.hud.elements.simple.CakeDisplay;
 import me.valkeea.fishyaddons.hud.ui.SearchHudElement;
 import me.valkeea.fishyaddons.hud.ui.UIFeedback;
 
 public class ElementRegistry {
     private ElementRegistry() {}
-    private static final List<HudElement> ELEMENTS = new ArrayList<>();
-    private static final List<ContainerElement> CONTAINER_ELEMENTS = new ArrayList<>();
+    private static final List<HudElement> ELEMENTS = new CopyOnWriteArrayList<>();
+    private static final List<ContainerElement> CONTAINER_ELEMENTS = new CopyOnWriteArrayList<>();
 
     public static void register(HudElement e) {
-        if (e != null) {
+        if (e != null && !ELEMENTS.contains(e)) {
             ELEMENTS.add(e);
             if (e instanceof ContainerElement element) {
                 CONTAINER_ELEMENTS.add(element);
+            }
+        }
+    }
+
+    public static void unregister(HudElement e) {
+        if (e != null) {
+            ELEMENTS.remove(e);
+            if (e instanceof ContainerElement element) {
+                CONTAINER_ELEMENTS.remove(element);
             }
         }
     }
@@ -54,21 +62,16 @@ public class ElementRegistry {
 
         register(new NetworkDisplay());
         register(new TimerDisplay());
-        register(new TitleDisplay());
-        register(new PetDisplay());
         register(new CakeDisplay());
         register(new EffectDisplay());
         register(new SkillXpDisplay());
         register(new HealthDisplay());
         register(new CultDisplay());
-        register(new SackDisplay());
 
         register(CollectionDisplay.getInstance());
-        register(ProfitDisplay.getInstance());
         register(ScDisplay.getInstance());
         register(InfoDisplay.getInstance());
         register(UIFeedback.getInstance());
-        register(EqDisplay.getInstance());
         register(CritterDisplay.getInstance());
 
         FaEvents.HUD_RENDER.register(event -> {

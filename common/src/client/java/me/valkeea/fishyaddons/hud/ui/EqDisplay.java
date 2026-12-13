@@ -5,17 +5,21 @@ import java.util.List;
 import it.unimi.dsi.fastutil.Pair;
 import me.valkeea.fishyaddons.api.skyblock.GameMode;
 import me.valkeea.fishyaddons.compat.McApi;
+import me.valkeea.fishyaddons.event.EventGroup;
 import me.valkeea.fishyaddons.event.EventPriority;
 import me.valkeea.fishyaddons.event.impl.FaEvents;
 import me.valkeea.fishyaddons.feature.skyblock.EqTextures;
 import me.valkeea.fishyaddons.hud.base.InteractiveHudElement;
 import me.valkeea.fishyaddons.hud.core.ClickableRegionManager;
+import me.valkeea.fishyaddons.hud.core.ElementRegistry;
 import me.valkeea.fishyaddons.hud.core.HudDrawer;
 import me.valkeea.fishyaddons.hud.core.HudElementState;
 import me.valkeea.fishyaddons.hud.core.HudUtils;
 import me.valkeea.fishyaddons.mixin.AbstractContainerScreenAccessor;
+import me.valkeea.fishyaddons.vconfig.annotation.VCListener;
 import me.valkeea.fishyaddons.vconfig.api.BooleanKey;
 import me.valkeea.fishyaddons.vconfig.api.Config;
+import me.valkeea.fishyaddons.vconfig.api.DoubleKey;
 import me.valkeea.fishyaddons.vconfig.api.IntKey;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -23,57 +27,66 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
 public class EqDisplay extends InteractiveHudElement {
+    private static final EventGroup events = new EventGroup();
+    private static EqDisplay display = null;
 
-    private static final Identifier SLOT_TEXTURE = Identifier.fromNamespaceAndPath(
+    private final Identifier SLOT_TEXTURE = Identifier.fromNamespaceAndPath(
         "minecraft", "textures/gui/container/inventory.png"
     );
     
-    private static final int SLOT_SIZE = 18;
-    private static final int SLOTS = 4;    
+    private final int SLOT_SIZE = 18;
+    private final int SLOTS = 4;
 
-    private static EqDisplay instance = null;
-    private static Pair<Integer, Integer> anchoredPos = null;    
-    private static boolean useAnchoredPos = false;
-    private static double anchoredPct = 0.0;
+    private Pair<Integer, Integer> anchoredPos = null;  
+    private boolean dirty = true;
+    private boolean useAnchoredPos = false;
+    private double anchoredPct = 0.0;
 
     private EqDisplay() {
         super(
-            BooleanKey.EQ_DISPLAY,
-            "Equipment Display",
+            BooleanKey.HUD_EQ_DISPLAY,
             -1, 150,
             12,
             0xFFFFFFFF,
             false,
             false
         );
-        registerEvents();
     }
 
-    public static EqDisplay getInstance() {
-        if (instance == null) {
-            instance = new EqDisplay();
+    @VCListener(BooleanKey.EQ_DISPLAY_ANCHOR)
+    private static void onEqDisplayAnchorChange(boolean newValue) {
+        if (display != null) display.initPositions(newValue, display.anchoredPct);
+    }
+
+    @VCListener(doubles = DoubleKey.EQ_DISPLAY_ANCHOR_PCT)
+    private static void onEqDisplayAnchorPctChange(double newValue) {
+        if (display != null) display.initPositions(display.useAnchoredPos, newValue);
+    }
+
+    @VCListener(BooleanKey.HUD_EQ_DISPLAY)
+    public static void register(boolean v) {
+        if (v && display == null) {
+            display = new EqDisplay();
+            display.initPositions(
+                Config.get(BooleanKey.EQ_DISPLAY_ANCHOR), Config.get(DoubleKey.EQ_DISPLAY_ANCHOR_PCT));
+            ElementRegistry.register(display);
+        } else if (!v && display != null) {
+            ElementRegistry.unregister(display);
+            display = null;
         }
-        return instance;
-    }
 
-    public static void reset() {
-        if (instance != null) {
-            instance.invalidateCache();
-        }
-    }
-
-    private void registerEvents() {
-        FaEvents.HUD_CLICK.register(e -> {
-            if (instance.handleMouseClick(e.click)) {
-                e.setConsumed(true);
-            }
-        }, EventPriority.HIGH);
+        events.subscribe(v, () -> {
+                events.add(FaEvents.HUD_CLICK.register(e -> {
+                if (display.handleMouseClick(e.click)) {
+                    e.setConsumed(true);
+                }
+                }, EventPriority.HIGH));
+            });
     }
 
     @Override
     protected boolean shouldRender() {
-        return Config.get(BooleanKey.EQ_DISPLAY) && GameMode.skyblock() &&
-        (EqTextures.hasAnyData() || isEditingMode()) &&
+        return GameMode.skyblock() && (EqTextures.hasAnyData() || isEditingMode()) &&
         (HudUtils.isInventoryOpen() || Config.get(BooleanKey.EQ_DISPLAY_ALWAYS));
     }
 
@@ -99,12 +112,12 @@ public class EqDisplay extends InteractiveHudElement {
 
     @Override
     protected void setupClickableRegions(ClickableRegionManager manager, HudElementState state) {
-        float scale = state.size / 12.0F;
+        float scale = state.size() / 12.0F;
         int size = (int) (SLOT_SIZE * scale);
 
         for (int i = 0; i < SLOTS; i++) {
-            int y = state.y + (int) (i * SLOT_SIZE * scale);
-            var region = manager.addRegion(state.x, y, size, size, i, idx -> openEquipment());
+            int y = state.y() + (int) (i * SLOT_SIZE * scale);
+            var region = manager.addRegion(state.x(), y, size, size, i, idx -> openEquipment());
 
             var tooltip = EqTextures.getSlotTooltip(i);
             if (!tooltip.isEmpty()) {
@@ -113,11 +126,21 @@ public class EqDisplay extends InteractiveHudElement {
         }
     }
 
+    private boolean updateAnchored() {
+        if (anchoredPos == null || dirty) {
+            anchoredPos = findAnchoredPos();
+            if (anchoredPos != null) {
+                this.setHudPosition(anchoredPos.left(), anchoredPos.right());
+                this.invalidateCache();
+                dirty = false;
+                return true;
+            } else return false;
+        } else return true;
+    }
+
     @Override
     protected void drawCustomContent(HudDrawer drawer, Minecraft mc, HudElementState state) {
-        if (useAnchoredPos && anchoredPos == null) {
-            findAnchoredPos();
-        }
+        if (useAnchoredPos && !updateAnchored()) return;
 
         for (int i = 0; i < SLOTS; i++) {
             int y = i * SLOT_SIZE;
@@ -187,18 +210,18 @@ public class EqDisplay extends InteractiveHudElement {
         };
     }
 
-    public static void initPositions(boolean anchored, double anchorPct) {
+    private void initPositions(boolean anchored, double anchorPct) {
         useAnchoredPos = anchored;
         anchoredPct = anchorPct;
-        anchoredPos = null;
+        anchoredPos = findAnchoredPos();
     }
 
-    private static void findAnchoredPos() {
+    private Pair<Integer, Integer> findAnchoredPos() {
         var mc = Minecraft.getInstance();
-        if (mc.player == null) return;
+        if (mc.player == null) return null;
 
-        var screen = McApi.screen();
-        if (screen instanceof InventoryScreen inv) {
+        Pair<Integer, Integer> newPos = null;
+        if (McApi.screen() instanceof InventoryScreen inv) {
 
             var handler = inv.getMenu();
             var hsa = (AbstractContainerScreenAccessor) inv;
@@ -208,16 +231,13 @@ public class EqDisplay extends InteractiveHudElement {
             int x = guiX - SLOT_SIZE + getAnchoredOffset();
             int y = guiY + handler.getSlot(5).y -1;
             
-            anchoredPos = Pair.of(x, y);
-
-            if (anchoredPos != null) {
-                instance.setHudPosition(anchoredPos.left(), anchoredPos.right());
-                instance.invalidateCache();
-            }
+            newPos = Pair.of(x, y);
+            if (!newPos.equals(anchoredPos)) dirty = true;
         }
+        return newPos;
     }
 
-    private static int getAnchoredOffset() {
+    private int getAnchoredOffset() {
         return (int) (anchoredPct * SLOT_SIZE);
     }
 }

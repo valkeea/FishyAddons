@@ -1,8 +1,10 @@
 package me.valkeea.fishyaddons.vconfig.ui.screen;
 
 import java.awt.Rectangle;
+import java.util.concurrent.CopyOnWriteArraySet;
 
 import me.valkeea.fishyaddons.compat.McApi;
+import me.valkeea.fishyaddons.hud.base.ReferenceElement;
 import me.valkeea.fishyaddons.hud.base.SimpleTextElement;
 import me.valkeea.fishyaddons.hud.core.ElementRegistry;
 import me.valkeea.fishyaddons.hud.core.HudElement;
@@ -16,9 +18,11 @@ import me.valkeea.fishyaddons.ui.element.ChoicePopup;
 import me.valkeea.fishyaddons.ui.list.ChatAlerts;
 import me.valkeea.fishyaddons.vconfig.api.BooleanKey;
 import me.valkeea.fishyaddons.vconfig.api.Config;
+import me.valkeea.fishyaddons.vconfig.ui.layout.Colors;
 import me.valkeea.fishyaddons.vconfig.ui.widget.FaButton;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -26,7 +30,8 @@ import net.minecraft.network.chat.Component;
 
 public class HudEditScreen extends Screen {
     private static final String OUTLINE = "Outline";
-    private final String targetElementName;   
+    private final BooleanKey targetKey;
+    private CopyOnWriteArraySet<ReferenceElement> husks = new CopyOnWriteArraySet<>();
      
     private Screen parent;
     private ChoicePopup popup = null;
@@ -40,12 +45,12 @@ public class HudEditScreen extends Screen {
 
     public HudEditScreen() {
         super(Component.literal("Edit HUD Elements"));
-        this.targetElementName = null;
+        this.targetKey = null;
     }
     
     public HudEditScreen(BooleanKey target, Screen parent) {
         super(Component.literal("Edit HUD Elements"));
-        this.targetElementName = target.toString();
+        this.targetKey = target;
         this.parent = parent;
     }
 
@@ -53,9 +58,9 @@ public class HudEditScreen extends Screen {
     protected void init() {
         ScreenRenderContext.setEditMode(true);
         
-        if (targetElementName != null) {
+        if (targetKey != null) {
             for (HudElement e : ElementRegistry.getConfigurable()) {
-                if (targetElementName.equals(e.getDisplayName())) {
+                if (targetKey.equals(e.getKey())) {
                     selectedElement = e;
                     break;
                 }
@@ -74,15 +79,31 @@ public class HudEditScreen extends Screen {
         }
     }
 
-    private void addResets(int y, int w, int h) {
-        addRenderableWidget(new FaButton(
-            10, y, w, h,
-            Component.literal("Reset"),
-            btn -> {
-                String msg = null;
-                int sx = this.width / 2;
-                int sy = this.height / 2;
+    private void initHusks() {
+        var keys = BooleanKey.values();
+        for (var key : keys) { // Not proud of this but hey its why we love naming conventions
+            int y = 50;
+            if (!Config.get(key) && key.toString().startsWith("HUD_") &&
+                ElementRegistry.getConfigurable().stream().noneMatch(e -> e.getKey().equals(key))) {
+                var re = new ReferenceElement(key);
+                re.setHudPosition(this.width / 2, y);
+                y += 20;
+                husks.add(re);
+            }
+        }
+    }
 
+    private void addResets(int by, int bw, int bh) {
+        int y1 = by - bh;
+        int x = 10;
+
+        var reset = new FaButton(
+            x, y1, bw, bh,
+            Component.literal("Reset Selected"),
+            btn -> {
+                int sx = x + bw + 5;
+                int sy = y1;
+                String msg = null;
                 if (selectedElement != null) {
                     sx = selectedElement.getHudX();
                     sy = selectedElement.getHudY();
@@ -95,21 +116,48 @@ public class HudEditScreen extends Screen {
                     300, sx, sy, null
                 );
             }
-        ));
+        );
+        reset.setTooltip(Tooltip.create(
+            Component.literal("§8Reset selected element to default settings.")));
+        addRenderableWidget(reset);
 
-        addRenderableWidget(new FaButton(
-            10, y - h, w, h,
+        int y2 = y1 + bh;
+        int fbx = x + bw + 5;
+        var resetAll = new FaButton(
+            x, y2, bw, bh,
             Component.literal("Reset All"),
             btn -> {
-                for (HudElement e : ElementRegistry.getConfigurable()) {
-                    e.resetAll();
-                }
+                for (HudElement e : ElementRegistry.getConfigurable()) e.resetAll();
                 UIFeedback.getInstance().set(
                     "Reset all elements to default settings.",
-                    300, this.width / 2, this.height / 2, null
+                    300, fbx, y2, null
                 );
             }
-        ));
+        );
+        resetAll.setTooltip(Tooltip.create(
+            Component.literal("§cReset ALL elements to default settings."))
+        );
+        addRenderableWidget(resetAll);
+
+        int y3 = y2 + bh;
+        var hudkBtn =new FaButton(
+            10, y3, bw, bh,
+            Component.literal("Show Disabled"),
+            btn -> {
+                initHusks();
+                if (husks.isEmpty()) {
+                    UIFeedback.getInstance().set(
+                        "No disabled elements to show.",
+                        300, fbx, y3, null
+                    );
+                }
+            }
+        );
+        hudkBtn.setTooltip(Tooltip.create(Component.literal(
+            "§8Show disabled HUD elements." +
+            "\n(Migration in progress, some may not be applicable)"))
+        );
+        addRenderableWidget(hudkBtn);
     }
 
     private void addButtons(int y, int w, int h) {
@@ -162,10 +210,10 @@ public class HudEditScreen extends Screen {
         
         addRenderableWidget(new FaButton(
             this.width / 2 - (w + 20) / 2, y, w + 20, h,
-            GuiUtil.onOffLabel("Shadow", Config.get(BooleanKey.HUD_TEXT_SHADOW)),
+            GuiUtil.onOffLabel("Shadow", Config.get(BooleanKey.HUDTEXT_SHADOW)),
             btn -> {
-                Config.toggle(BooleanKey.HUD_TEXT_SHADOW);
-                btn.setMessage(GuiUtil.onOffLabel("Shadow", Config.get(BooleanKey.HUD_TEXT_SHADOW)));
+                Config.toggle(BooleanKey.HUDTEXT_SHADOW);
+                btn.setMessage(GuiUtil.onOffLabel("Shadow", Config.get(BooleanKey.HUDTEXT_SHADOW)));
                 for (HudElement e : ElementRegistry.getConfigurable()) {
                     e.invalidateCache();
                 }
@@ -186,7 +234,7 @@ public class HudEditScreen extends Screen {
                 }
                 if (!e.hasCosmetics()) return;
                 if (e instanceof TitleDisplay) {
-                    setPopup();
+                    setColorPopup();
                     return;
                 }
 
@@ -202,14 +250,40 @@ public class HudEditScreen extends Screen {
         addRenderableWidget(colorBtn);
     }
 
-    private void setPopup() {
+    private void setColorPopup() {
         popup = new ChoicePopup(
             "This color is set for each alert" +
             "\n in their own editor!",
-            Component.literal("Back"),
             Component.literal("GO"),
-            () -> this.removePopup(),
+            Component.literal("Back"),            
             () -> McApi.setScreen(new ChatAlerts()),
+            () -> this.removePopup(),            
+            null, this
+        );
+        this.addRenderableWidget(popup);
+        this.setFocused(popup);
+    }
+
+    public void configPopup(ReferenceElement re) {
+        popup = new ChoicePopup(
+            "Element '" + re.getDisplayName() + "' is currently disabled." +
+            "\nWould you like to enable it?",
+            Component.literal("Yes"),
+            Component.literal("No"),            
+            () -> {
+                this.removePopup();
+                Config.set(re.getKey(), true);
+                selectedElement = null;
+                husks.remove(re);
+                UIFeedback.getInstance().set(
+                    "Enabled " + re.getDisplayName(), 300,
+                    this.width / 2, this.height / 2, null
+                );
+            },
+            () -> {
+                this.removePopup();
+                selectedElement = null;
+            },            
             null, this
         );
         this.addRenderableWidget(popup);
@@ -235,6 +309,16 @@ public class HudEditScreen extends Screen {
                 dragOffsetX = getDragOffsetX(e, bounds, click);
                 dragOffsetY = (int)click.y() - bounds.y;
                 return true;
+            }
+        }
+
+        if (!husks.isEmpty()) {
+            for (ReferenceElement re : husks) {
+                Rectangle bounds = re.getBounds(Minecraft.getInstance());
+                if (bounds.contains(click.x(), click.y())) {
+                    configPopup(re);
+                    return true;
+                }
             }
         }
         
@@ -294,20 +378,27 @@ public class HudEditScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor gge, int mX, int mY, float delta) {
 
         var mc = Minecraft.getInstance();
         for (HudElement e : ElementRegistry.getConfigurable()) {
             e.setEditingMode(true);
-            e.render(context, mc, mouseX, mouseY);
-            GuiUtil.wireBox(context, e.getBounds(mc), 0x80FFFFFF);
+            e.render(gge, mc, mX, mY);
+            GuiUtil.wireBox(gge, e.getBounds(mc), 0x80FFFFFF);
         }
 
-        UIFeedback.getInstance().render(context, mc, mouseX, mouseY);
+        if (!husks.isEmpty()) {
+            for (ReferenceElement r : husks) {
+                r.render(gge, mc, mX, mY);
+                GuiUtil.wireBox(gge, r.getBounds(mc), Colors.DISABLED_RED);
+            }
+        }
+
+        UIFeedback.getInstance().render(gge, mc, mX, mY);
 
         if (selectedElement != null) {
             Rectangle bounds = selectedElement.getBounds(mc);
-            context.fill(
+            gge.fill(
                 bounds.x,
                 bounds.y,
                 bounds.x + bounds.width,
@@ -318,7 +409,7 @@ public class HudEditScreen extends Screen {
 
         updateButtons();
 
-        super.extractRenderState(context, mouseX, mouseY, delta);
+        super.extractRenderState(gge, mX, mY, delta);
 
         String globalText = "All Elements";
         String helpText = "Select an element to edit";
@@ -329,8 +420,8 @@ public class HudEditScreen extends Screen {
         int globalX = (this.width - globalWidth) / 2;
         int globalY = helpY - 45;
         int textColor = FishyMode.getThemeColor();
-        context.text(this.font, globalText, globalX, globalY, textColor, false);
-        context.text(this.font, helpText, helpX, helpY, textColor, false);
+        gge.text(this.font, globalText, globalX, globalY, textColor, false);
+        gge.text(this.font, helpText, helpX, helpY, textColor, false);
     }
 
     private void updateButtons() {
@@ -362,8 +453,8 @@ public class HudEditScreen extends Screen {
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
-        double amount = verticalAmount;
+    public boolean mouseScrolled(double mX, double mY, double h, double v) {
+        double amount = v;
         if (selectedElement != null) {
             int currentSize = selectedElement.getHudSize();
             int newSize = currentSize + (int) amount;
@@ -373,11 +464,11 @@ public class HudEditScreen extends Screen {
             selectedElement.invalidateCache();
             return true;
         }
-        return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+        return super.mouseScrolled(mX, mY, h, v);
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    public void extractBackground(GuiGraphicsExtractor gge, int mX, int mY, float delta) {
         // force no blur
     }    
 }

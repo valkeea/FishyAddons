@@ -87,13 +87,13 @@ public class ChoicePopup extends AbstractContainerWidget {
             this.setFocused(tf);
         }
         
-        var yesBtn = new FaButton(centerX - btnW, y, btnW, BTNH,
-            yesBtnText, b -> onYes.run());
-        var noBtn = new FaButton(centerX, y, btnW, BTNH,
+        var noBtn = new FaButton(centerX - btnW, y, btnW, BTNH,
             noBtnText, b -> onNo.run());
+        var yesBtn = new FaButton(centerX, y, btnW, BTNH,
+            yesBtnText, b -> onYes.run());
 
-        widgets.add(yesBtn);
         widgets.add(noBtn);
+        widgets.add(yesBtn);
     }
 
     @Override 

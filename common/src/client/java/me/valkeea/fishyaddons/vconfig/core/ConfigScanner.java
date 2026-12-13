@@ -133,7 +133,8 @@ public class ConfigScanner {
     public static void scanDefaultPackages() {
         scanPackages(
             "me.valkeea.fishyaddons.feature",
-            "me.valkeea.fishyaddons.tracker"
+            "me.valkeea.fishyaddons.tracker",
+            "me.valkeea.fishyaddons.hud"
         );
     }
 }

@@ -1,6 +1,7 @@
 package me.valkeea.fishyaddons.vconfig.annotation;
 
 import java.lang.annotation.ElementType;
+import java.lang.annotation.Inherited;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
@@ -52,6 +53,7 @@ import me.valkeea.fishyaddons.vconfig.core.UICategory;
  * <i>String field dropdowns can only ever be singular for layout reasons. They provide their own
  * toggle functionality by resetting the config value when the field is double-clicked.</i>
  */
+@Inherited
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
 public @interface VCModule {

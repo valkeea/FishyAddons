@@ -12,10 +12,9 @@ import net.minecraft.network.chat.Component;
 public abstract class SegmentedTextElement extends BaseHudElement {
     
     @SuppressWarnings("java:S107")    
-    protected SegmentedTextElement(BooleanKey hudKey, String displayName,
-                                     int defaultX, int defaultY, int defaultSize, int defaultColor,
-                                     boolean defaultOutline, boolean defaultBg) {
-        super(hudKey, displayName, defaultX, defaultY, defaultSize, defaultColor, defaultOutline, defaultBg);
+    protected SegmentedTextElement(BooleanKey hudKey, int defaultX, int defaultY, int defaultSize,
+                                    int defaultColor, boolean defaultOutline, boolean defaultBg) {
+        super(hudKey, defaultX, defaultY, defaultSize, defaultColor, defaultOutline, defaultBg);
     }
 
     @Override

@@ -8,6 +8,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import me.valkeea.fishyaddons.api.skyblock.SkyblockAreas.Island;
 import me.valkeea.fishyaddons.hud.core.HudElement;
 import me.valkeea.fishyaddons.hud.core.HudElementState;
+import me.valkeea.fishyaddons.hud.core.HudUtils;
 import me.valkeea.fishyaddons.render.OutlinedText;
 import me.valkeea.fishyaddons.tracker.fishing.Sc;
 import me.valkeea.fishyaddons.tracker.fishing.ScData;
@@ -39,7 +40,7 @@ public class ScDisplay implements HudElement {
     
     private static final float AXIS_FONT_SCALE = 0.75f;
 
-    private static final String HUD_KEY = BooleanKey.HUD_CATCH_GRAPH_ENABLED.getString();    
+    private static final String HUD_KEY = BooleanKey.HUD_SC_CATCH_GRAPH.getString();    
     
     // Reusable Text objects and operations
     private static final Component EMPTY_MEAN_TEXT = Component.literal("§7Mean: §f--");
@@ -110,14 +111,14 @@ public class ScDisplay implements HudElement {
         }
 
         var state = getCachedState();
-        int size = state.size;
+        int size = state.size();
         float scale = size / 100.0f;
 
         context.pose().pushMatrix();
         context.pose().scale(scale, scale);
 
-        int scaledX = (int) (state.x / scale);
-        int scaledY = (int) (state.y / scale);
+        int scaledX = (int) (state.x() / scale);
+        int scaledY = (int) (state.y() / scale);
 
         if (editingMode) {
             renderEditMode(context, mc, scaledX, scaledY);
@@ -551,5 +552,6 @@ public class ScDisplay implements HudElement {
     @Override public boolean getHudOutline() { return HudConfig.getHudOutline(HUD_KEY, true); }
     @Override public boolean getHudBg() { return HudConfig.getHudBg(HUD_KEY, true); }
     @Override public void setEditingMode(boolean editing) { this.editingMode = editing; }
-    @Override public String getDisplayName() { return "Catch Graphs"; }    
+    @Override public String getDisplayName() { return HudUtils.toDisplayName(BooleanKey.HUD_SC_CATCH_GRAPH); }
+    @Override public BooleanKey getKey() { return BooleanKey.HUD_SC_CATCH_GRAPH; }
 }

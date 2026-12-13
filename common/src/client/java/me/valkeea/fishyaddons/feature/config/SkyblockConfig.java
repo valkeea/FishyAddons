@@ -1,16 +1,10 @@
 package me.valkeea.fishyaddons.feature.config;
 
-import me.valkeea.fishyaddons.feature.skyblock.EqDetector;
 import me.valkeea.fishyaddons.feature.skyblock.timer.EffectTimers;
-import me.valkeea.fishyaddons.hud.elements.interactive.ProfitDisplay;
-import me.valkeea.fishyaddons.hud.ui.EqDisplay;
-import me.valkeea.fishyaddons.tracker.PriceUtil;
-import me.valkeea.fishyaddons.tracker.SkillTracker;
 import me.valkeea.fishyaddons.tracker.monitoring.ActivityMonitor;
 import me.valkeea.fishyaddons.tracker.profit.ValuableMobs;
 import me.valkeea.fishyaddons.vconfig.annotation.*;
 import me.valkeea.fishyaddons.vconfig.api.BooleanKey;
-import me.valkeea.fishyaddons.vconfig.api.Config;
 import me.valkeea.fishyaddons.vconfig.api.DoubleKey;
 import me.valkeea.fishyaddons.vconfig.api.IntKey;
 import me.valkeea.fishyaddons.vconfig.api.StringKey;
@@ -21,15 +15,13 @@ public class SkyblockConfig {
 
     @VCInit
     public static void init() {
-        SkillTracker.init();              
-        EqDetector.init();
         EffectTimers.getInstance().init();
     }
 
     private static final String EQ = "*Equipment* Display";
 
     @UIContainer(
-        key = BooleanKey.EQ_DISPLAY, name = EQ,
+        key = BooleanKey.HUD_EQ_DISPLAY, name = EQ,
         description = {
             "Renders a secondary armor display with your current active set.",
             "Data updates when any equipment menu is opened."
@@ -68,39 +60,20 @@ public class SkyblockConfig {
     private static boolean eqDisplayAnchor;
 
     @UISlider(
-        altKey = IntKey.EQ_DISPLAY_CMD,
-        name = "Equipment Command",
-        description = {
-            "Change the command linked to the equipment display (/eq|/ld|/stats)."
-        },
+        altKey = IntKey.EQ_DISPLAY_CMD, name = "Equipment Command",
+        description = "Change the command linked to the equipment display (/eq|/ld|/stats).",
         min = 0, max = 2, parent = EQ,
         labels = {"/equipment", "/loadouts", "/stats"}
     )
     private static int eqDisplayCmd;
 
-    @VCListener(BooleanKey.EQ_DISPLAY)
-    private static void onEqDisplayChange() {
-        EqDisplay.reset();
-    }
-
-    @VCListener(BooleanKey.EQ_DISPLAY_ANCHOR)
-    private static void onEqDisplayAnchorChange(boolean newValue) {
-        EqDisplay.initPositions(newValue, Config.get(DoubleKey.EQ_DISPLAY_ANCHOR_PCT));
-    }
-
-    @VCListener(doubles = DoubleKey.EQ_DISPLAY_ANCHOR_PCT)
-    private static void onEqDisplayAnchorPctChange(double newValue) {
-        EqDisplay.initPositions(Config.get(BooleanKey.EQ_DISPLAY_ANCHOR), newValue);
-    }
-
     @UIToggle(
-        key = BooleanKey.HUD_HEALTH_ENABLED,
-        name = "*Mob Health* Bar",
+        key = BooleanKey.HUD_MOB_HEALTH, name = "*Mob Health* Bar",
         description = "Hud element to display the current health of relevant mobs (mostly fishing)."
     )
     private static boolean mobHealthBar;
 
-    @VCListener(BooleanKey.HUD_HEALTH_ENABLED)
+    @VCListener(BooleanKey.HUD_MOB_HEALTH)
     private static void onMobHealthBarChange() {
         ValuableMobs.refresh();
     }
@@ -108,7 +81,7 @@ public class SkyblockConfig {
     private static final String PET = "*Pet* Display";
 
     @UIContainer(
-        key = BooleanKey.HUD_PET_ENABLED,
+        key = BooleanKey.HUD_PET_DISPLAY,
         name = PET,
         description = {
             "Active pet display, optionally with xp.",
@@ -145,70 +118,52 @@ public class SkyblockConfig {
         description = "Add the lowest auction/bazaar (cached) price of an item to its tooltip if available."
     )
     private static boolean priceTooltip;
+
+    @UIToggle(
+        key = BooleanKey.HUD_SACK_DISPLAY,
+        name = "*Sack Value* Display",
+        description = "Toggle to display sack value while one is open."
+    )
+    private static boolean sackDisplay;
     
     private static final String PROFIT = "*Profit* Tracker §7(WIP)";
+
     @UIContainer(
-        key = BooleanKey.HUD_PROFIT_ENABLED,
-        name = PROFIT,
-        description = "Configure settings for the Profit Tracker. Use /fp for available commands.",
+        key = BooleanKey.HUD_PROFIT_TRACKER, name = PROFIT,
+        description = {
+            "Configure settings for the Profit Tracker display.",
+            "Disabled on private and dungeon islands, requires sack messages."
+        },
         tooltip = {
-            "Profit Tracker:",
-            "Book drop message",
-            "Value filter",
-            "Display options",
-            "Commands: /fp"
+            "Profit Tracker:", "Drop messages", "Inactivity threshold",
+            "Value filter", "Display options", "Commands: /fp"
         }
     )
     private static final boolean PROFIT_SETTINGS = false;
 
-    @VCListener({
-        BooleanKey.HUD_PROFIT_ENABLED, BooleanKey.PER_ITEM, BooleanKey.ITEM_PRICE_TT,
-        BooleanKey.TRACK_SACK, BooleanKey.HUD_COLLECTION_ENABLED}
-    )
-    private static void onProfitTrackerChange() {
-        PriceUtil.refresh();
-    }
-
-    @UIToggle(
-        key = BooleanKey.PER_ITEM,
-        name = "Price per Item",
-        description = "Adds additional price data to the display.",
-        parent = PROFIT
-    )
-    private static boolean perItem;
-
-    @UIToggle(
-        key = BooleanKey.TRACK_SACK,
-        name = "Track Sack Drops",
-        description = "Requires sack notifications on to function.",
-        parent = PROFIT
-    )
-    private static boolean trackSack;
-
     @UISlider(
-        key = DoubleKey.FILTER_MIN_VALUE,
-        name = "Filter by Minimum Value",
+        key = DoubleKey.FILTER_MIN_VALUE, name = "Filter by Minimum Value",
         description = "Hides items under this value, set to 0 to disable.",
-        min = 0.0, max = 50000.0, format = "%.0f",
-        parent = PROFIT
+        min = 0.0, max = 50000.0, format = "%.0f", parent = PROFIT
     )
     private static double filterMinValue;
 
-    @VCListener(doubles = DoubleKey.FILTER_MIN_VALUE)
-    private static void onFilterMinValueChange() {
-        ProfitDisplay.refreshDisplay();
-    }
+    @UISlider(
+        altKey = IntKey.PROFIT_INACTIVITY_S, name = "Inactivity Threshold",
+        description = "Seconds of inactivity elapsed before marking as paused.",
+        min = 10.0, max = 300.0, format = "%.0f seconds", parent = PROFIT
+    )
+    private static int profitInactivityS;
 
     @UIToggle(
-        key = BooleanKey.TRACKER_NOTIS,
-        name = "Tracker Drop Notifications",
+        key = BooleanKey.TRACKER_NOTIS, name = "Tracker Drop Notifications",
         description = "Adds a drop message to tracked items without one.",
         parent = PROFIT
     )
     private static boolean trackerNotis;
 
     @UIToggle(
-        key = BooleanKey.HUD_COLLECTION_ENABLED,
+        key = BooleanKey.HUD_COLLECTION,
         name = "*Collection* Progress Display §7(§8Requires sack messages§7)",
         description = {
             "Works best if you open /collection <item> before a session.",
@@ -258,11 +213,24 @@ public class SkyblockConfig {
     private static boolean trackSlayer;
 
     @UIToggle(
+        key = BooleanKey.SLAYER_KILL_TIME, name = "Announce Killtime",
+        description = "Adds a message containing the slayer boss kill time.",
+        parent = TRACKERS, subcategory = "slayer xp tracker"
+    )
+    private static boolean slayerKillTime;
+
+    @UIToggle(
+        key = BooleanKey.SLAYER_QUEST_TIME, name = "Announce Quest Time",
+        description = "Adds a message containing the combined time for spawn and kill.",
+        parent = TRACKERS, subcategory = "slayer xp tracker"
+    )
+    private static boolean slayerQuestTime;
+
+    @UIToggle(
         key = BooleanKey.HUD_SKILL_XP,
         name = "*Skill Xp* per hour §7(§8Includes catches / hour§7)",
         description = "Displays your skill xp gain rate. (Needs tabwidget if skill isn't maxed)",
-        parent = TRACKERS,
-        subcategory = "skill xp tracker"
+        parent = TRACKERS, subcategory = "skill xp tracker"
     )
     private static boolean skillXp;
 
@@ -279,26 +247,21 @@ public class SkyblockConfig {
         key = BooleanKey.CAKE_NOTI,
         name = "*Century Cake* Notifications",
         description = "Notifies you when a century cake is about to expire or expires.",
-        parent = TIMERS,
-        subcategory = "century cake timer"
+        parent = TIMERS, subcategory = "century cake timer"
     )
     private static boolean cakeNoti;
 
     @UIToggle(
-        key = BooleanKey.HUD_CENTURY_CAKE_ENABLED,
-        name = "*Century Cake* Display",
+        key = BooleanKey.HUD_CENTURY_CAKES, name = "*Century Cake* Display",
         description = "Enables a HUD timer for century cakes.",
-        parent = TIMERS,
-        subcategory = "century cake timer"
+        parent = TIMERS, subcategory = "century cake timer"
     )
     private static boolean hudCenturyCakeEnabled;
 
     @UIToggle(
-        key = BooleanKey.HUD_EFFECTS_ENABLED,
-        name = "Active *Effects* Display",
+        key = BooleanKey.HUD_TEMPORARY_EFFECTS, name = "Active *Effects* Display",
         description = "Flask, moby, gummy and truffle duration / cooldown display.",
-        parent = TIMERS,
-        subcategory = "temporary effects"
+        parent = TIMERS, subcategory = "temporary effects"
     )
     @UIHudRedirect
     private static boolean tempEffects;
@@ -316,46 +279,37 @@ public class SkyblockConfig {
     private static final boolean ALARM_SETTINGS = false;
 
     @UIToggle(
-        key = BooleanKey.BEACON_ALARM,
-        name = "Alarm",
+        key = BooleanKey.BEACON_ALARM, name = "Foraging Beacon Alarm",
         description = "Alerts you when the minigame minigame is ready.",
-        parent = ALARMS,
-        subcategory = "foraging beacon alarm"
+        parent = ALARMS, subcategory = "foraging beacon alarm"
     )
     private static boolean beaconAlarm;
 
     @UIToggle(
-        key = BooleanKey.HUD_TIMER_ENABLED,
-        name = "Timer Display",
+        key = BooleanKey.HUD_GALATEA_BEACON, name = "Beacon Timer Display",
         description = "Adds a HUD timer for the cooldown.",
-        parent = ALARMS,
-        subcategory = "foraging beacon alarm"
+        parent = ALARMS, subcategory = "foraging beacon alarm"
     )
     @UIHudRedirect
     private static boolean hudTimerEnabled;
 
     @UIToggle(
-        key = BooleanKey.CULT_ALARM,
-        name = "Star Cult Notifications",
+        key = BooleanKey.CULT_ALARM, name = "Star Cult Notifications",
         description = "Notifies you when a Star Cult meeting starts.",
-        parent = ALARMS,
-        subcategory = "star cult timer"
+        parent = ALARMS, subcategory = "star cult timer"
     )
     private static boolean cultNoti;
 
     @UIToggle(
-        key = BooleanKey.CULT_TIMER,
-        name = "Star Cult Timer",
+        key = BooleanKey.HUD_STARCULT_TIMER, name = "Star Cult Timer",
         description = "Enables a HUD timer for active Star Cult meetings.",
-        parent = ALARMS,
-        subcategory = "star cult timer"
+        parent = ALARMS, subcategory = "star cult timer"
     )
     @UIHudRedirect
     private static boolean cultTimer;
 
     @UIToggle(
-        key = BooleanKey.CLEAN_HYPE,
-        name = "Clean *Hyperion*",
+        key = BooleanKey.CLEAN_HYPE, name = "Clean *Hyperion*",
         description = {
             "Removes explosion particles and any sound effects caused by",
             "wither blade abilities."
@@ -382,24 +336,19 @@ public class SkyblockConfig {
     private static boolean npcDialogue;
 
     @UIToggle(
-        key = BooleanKey.ACCEPT_NPC,
-        name = "Accept Dual-Choice NPC Dialogue",
-        description = "Enables this feature for dual-choice NPC dialogues. (most common types)",
-        parent = NPC
+        key = BooleanKey.ACCEPT_NPC, name = "Accept Dual-Choice NPC Dialogue", parent = NPC,
+        description = "Enables this feature for dual-choice NPC dialogues. (most common types)"
     )
     private static boolean acceptDual;
 
     @UIToggle(
-        key = BooleanKey.ACCEPT_NPC_MULTI,
-        name = "Accept Multiple-Choice NPC Dialogue",
-        description = "Enables this feature for multiple-choice NPC dialogues. (e.g. Carnival)",
-        parent = NPC
+        key = BooleanKey.ACCEPT_NPC_MULTI, name = "Accept Multiple-Choice NPC Dialogue", parent = NPC,
+        description = "Enables this feature for multiple-choice NPC dialogues. (e.g. Carnival)"
     )
     private static boolean acceptMulti;
 
     @UIKeybind(
-        key = StringKey.KEY_HIDE_GUI,
-        name = "Hide and *Block buttons* in Skyblock GUIs",
+        key = StringKey.KEY_HIDE_GUI, name = "Hide and *Block buttons* in Skyblock GUIs",
         description = {
             "Set the key to hide Skyblock gui icons. Tap the key to add/remove",
             "hovered slots once per press, peek and bypass block by holding shift."

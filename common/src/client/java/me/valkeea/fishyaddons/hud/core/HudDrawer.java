@@ -4,6 +4,7 @@ import java.util.List;
 
 import me.valkeea.fishyaddons.render.OutlinedText;
 import me.valkeea.fishyaddons.util.text.Color;
+import me.valkeea.fishyaddons.vconfig.api.BooleanKey;
 import me.valkeea.fishyaddons.vconfig.api.Config;
 import me.valkeea.fishyaddons.vconfig.ui.render.RenderUtils;
 import me.valkeea.fishyaddons.vconfig.ui.widget.VCVisuals;
@@ -23,14 +24,14 @@ public class HudDrawer {
         this.mc = mc;
         this.context = context;
         this.state = state;
-        this.isShadow = Config.get(me.valkeea.fishyaddons.vconfig.api.BooleanKey.HUD_TEXT_SHADOW);
+        this.isShadow = Config.get(BooleanKey.HUDTEXT_SHADOW);
     }
 
     /**
      * Text with color only
      */
     public void drawText(Component text, int x, int y, int color) {
-        if (state.outlined) {
+        if (state.outlined()) {
             OutlinedText.withColor(context, mc.font, text, x, y, color);
         } else {
             context.text(mc.font, text, x, y, color, isShadow);
@@ -41,7 +42,7 @@ public class HudDrawer {
      * Text with predefined formatting
      */
     public void drawFormattedText(Component text, int x, int y, int color) {
-        if (state.outlined) {
+        if (state.outlined()) {
             OutlinedText.withFormat(context, mc.font, text, x, y, color);
         } else {
             context.text(mc.font, text, x, y, color, isShadow);
@@ -93,7 +94,7 @@ public class HudDrawer {
 
     /** Text button with centering and hover feedback */
     public void textButton(int x, int y, int width, int height, Component text, boolean hovered) {
-        int textColor = hovered ? Color.brighten(state.color, 0.5f) : state.color;
+        int textColor = hovered ? Color.brighten(state.color(), 0.5f) : state.color();
         drawText(text, x + (width - mc.font.width(text)) / 2, y + (height - 9) / 2, textColor);
     }
     
@@ -111,7 +112,7 @@ public class HudDrawer {
     }
 
     public static boolean isShadow() {
-        return Config.get(me.valkeea.fishyaddons.vconfig.api.BooleanKey.HUD_TEXT_SHADOW);
+        return Config.get(BooleanKey.HUDTEXT_SHADOW);
     }
 
     /** 

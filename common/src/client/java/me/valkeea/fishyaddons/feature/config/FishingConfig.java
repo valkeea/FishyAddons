@@ -100,7 +100,7 @@ public class FishingConfig {
     }
 
     @UIDropdown(
-        key = BooleanKey.HUD_CATCH_GRAPH_ENABLED,
+        key = BooleanKey.HUD_SC_CATCH_GRAPH,
         name = "Catch *Graph*",
         provider = "catchGraphSettings",
         description = {
@@ -121,7 +121,7 @@ public class FishingConfig {
         return items;
     }    
 
-    @VCListener({BooleanKey.HUD_CATCH_GRAPH_ENABLED})
+    @VCListener(BooleanKey.HUD_SC_CATCH_GRAPH)
     private static void onCatchGraphChange() {
         ScData.refresh();
     }
@@ -136,7 +136,7 @@ public class FishingConfig {
     )
     private static boolean scSince;
 
-    @VCListener({BooleanKey.SC_SINCE})
+    @VCListener(BooleanKey.SC_SINCE)
     private static void onScSinceChange() {
         ActivityMonitor.refresh();
     }

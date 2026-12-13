@@ -193,7 +193,7 @@ public class AlertEditScreen extends AdjustedScreen {
         this.addRenderableWidget(new FaButton(x + w / 2 + 80, soundIdField.getY() + 80, 80, 20,
             Component.literal("HUD").withStyle(style -> style.withColor(0xFFE2CAE9)),
             btn -> {
-                McApi.setScreen(new HudEditScreen(BooleanKey.HUD_TITLE_ENABLED, this));
+                McApi.setScreen(new HudEditScreen(BooleanKey.HUD_CHAT_ALERTS, this));
                 save(false);
             }
         ));

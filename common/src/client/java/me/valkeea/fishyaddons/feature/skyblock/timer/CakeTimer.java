@@ -46,7 +46,7 @@ public class CakeTimer {
         return INSTANCE;
     }
 
-    @VCListener(BooleanKey.HUD_CENTURY_CAKE_ENABLED)    
+    @VCListener(BooleanKey.HUD_CENTURY_CAKES)    
     public static void refresh(boolean newValue) {
         enabled = newValue;
     }
@@ -58,7 +58,7 @@ public class CakeTimer {
     @VCInit
     public static void init() {
         getInstance();
-        enabled = Config.get(BooleanKey.HUD_CENTURY_CAKE_ENABLED);
+        enabled = Config.get(BooleanKey.HUD_CENTURY_CAKES);
         INSTANCE.loadTimers();
         INSTANCE.scheduleNoti();
     }

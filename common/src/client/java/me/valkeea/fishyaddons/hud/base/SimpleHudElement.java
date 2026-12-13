@@ -14,16 +14,15 @@ import net.minecraft.resources.Identifier;
 public abstract class SimpleHudElement extends BaseHudElement {
     
     @SuppressWarnings("java:S107")
-    protected SimpleHudElement(BooleanKey hudKey, String displayName,
-                                int defaultX, int defaultY, int defaultSize, int defaultColor,
-                                boolean defaultOutline, boolean defaultBg) {
-        super(hudKey, displayName, defaultX, defaultY, defaultSize, defaultColor, defaultOutline, defaultBg);
+    protected SimpleHudElement(BooleanKey hudKey, int defaultX, int defaultY, int defaultSize,
+                                int defaultColor, boolean defaultOutline, boolean defaultBg) {
+        super(hudKey, defaultX, defaultY, defaultSize, defaultColor, defaultOutline, defaultBg);
     }
 
     @Override
     protected void renderEditingMode(HudDrawer drawer, Minecraft mc, HudElementState state) {
         if (!hasContent(getText())) {
-            drawer.drawFormattedText(Component.literal(getDisplayName()), state.x, state.y, FishyMode.getThemeColor());
+            drawer.drawFormattedText(Component.literal(getDisplayName()), state.x(), state.y(), FishyMode.getThemeColor());
         }
     }
 
@@ -42,11 +41,11 @@ public abstract class SimpleHudElement extends BaseHudElement {
             drawer.drawIcon(iconId, 0, -mc.font.lineHeight / 3, w, h);
 
             if (hasContent(text)) {
-                drawer.drawFormattedText(text, 14, 0, state.color);
+                drawer.drawFormattedText(text, 14, 0, state.color());
             }
 
         } else if (hasContent(text)) {
-            drawer.drawFormattedText(text, 0, 0, state.color);
+            drawer.drawFormattedText(text, 0, 0, state.color());
         }
 
         renderCustom(drawer, mc, state);

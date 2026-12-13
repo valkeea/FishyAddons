@@ -11,6 +11,7 @@ import me.valkeea.fishyaddons.hud.core.HudElementState;
 import me.valkeea.fishyaddons.mixin.AbstractContainerScreenAccessor;
 import me.valkeea.fishyaddons.tool.FishyMode;
 import me.valkeea.fishyaddons.tracker.collection.CollectionTracker;
+import me.valkeea.fishyaddons.vconfig.api.BooleanKey;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
@@ -99,7 +100,6 @@ public class UIFeedback implements HudElement {
     }
 
     @Override public void invalidateCache() {/*Not configurable */}
-    @Override public boolean isConfigurable() { return false; }
 
     protected static class Noti {
         private List<String> lines;
@@ -176,4 +176,5 @@ public class UIFeedback implements HudElement {
     @Override public final void setHudBg(boolean bg) {/*Fixed */}
     @Override public final void setEditingMode(boolean editing) {/*Fixed */}
     @Override public final String getDisplayName() { return "UI Feedback"; }
+    @Override public BooleanKey getKey() { return BooleanKey.NONE; }
 }

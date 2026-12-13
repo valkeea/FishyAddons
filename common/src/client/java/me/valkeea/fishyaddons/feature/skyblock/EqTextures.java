@@ -38,8 +38,7 @@ public class EqTextures {
         }
     }
 
-    public static void saveEqTexture(ItemStack itemStack, int slotIndex, boolean isSkull) {
-        if (!Config.get(BooleanKey.EQ_DISPLAY)) return;
+    static void saveEqTexture(ItemStack itemStack, int slotIndex, boolean isSkull) {
         
         if (isSkull) {
             var profile = itemStack.get(DataComponents.PROFILE);
@@ -69,8 +68,7 @@ public class EqTextures {
     /**
      * Mark the given equipment slot as empty
      */
-    public static void saveEmptySlot(int slotIndex) {
-        if (!Config.get(BooleanKey.EQ_DISPLAY)) return;
+    static void saveEmptySlot(int slotIndex) {
         
         eqItemStacks.remove(slotIndex);
         skullProfiles.remove(slotIndex);

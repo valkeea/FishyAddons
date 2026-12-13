@@ -15,8 +15,7 @@ public class CakeDisplay extends SimpleHudElement {
 
     public CakeDisplay() {
         super(
-            BooleanKey.HUD_CENTURY_CAKE_ENABLED,
-            "Century Cake Timer",
+            BooleanKey.HUD_CENTURY_CAKES,
             50, 5,
             12,
             0xFFFFFFFF,
@@ -27,7 +26,7 @@ public class CakeDisplay extends SimpleHudElement {
 
     @Override
     protected boolean shouldRender() {
-        return Config.get(BooleanKey.HUD_CENTURY_CAKE_ENABLED);
+        return Config.get(BooleanKey.HUD_CENTURY_CAKES);
     }
     
     @Override
@@ -50,7 +49,7 @@ public class CakeDisplay extends SimpleHudElement {
    
         return Component.empty()
             .append(Component.literal(symbolText).withStyle(s -> s.withColor(0xFF808080)))
-            .append(Component.literal(displayText).withStyle(s2 -> s2.withColor(getCachedState().color)));
+            .append(Component.literal(displayText).withStyle(s2 -> s2.withColor(getCachedState().color())));
 
     }
 

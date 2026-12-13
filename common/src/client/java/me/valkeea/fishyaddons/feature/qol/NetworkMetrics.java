@@ -184,11 +184,11 @@ public class NetworkMetrics {
     }    
 
     @VCListener({
-        BooleanKey.HUD_METRICS_ENABLED, BooleanKey.METRICS_SHOW_TPS,
+        BooleanKey.HUD_NETWORK_METRICS, BooleanKey.METRICS_SHOW_TPS,
         BooleanKey.METRICS_SHOW_FPS, BooleanKey.METRICS_SHOW_PING
     })    
     public static void refresh() {
-        enabled = Config.get(BooleanKey.HUD_METRICS_ENABLED);
+        enabled = Config.get(BooleanKey.HUD_NETWORK_METRICS);
         tpsOn = Config.get(BooleanKey.METRICS_SHOW_TPS);
         fpsOn = Config.get(BooleanKey.METRICS_SHOW_FPS);
         pingOn = Config.get(BooleanKey.METRICS_SHOW_PING);

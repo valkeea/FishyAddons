@@ -10,7 +10,7 @@ public final class CultDisplay extends SegmentedTextElement {
 
     public CultDisplay() {
         super(
-            BooleanKey.CULT_TIMER, "Star Cult Timer",
+            BooleanKey.HUD_STARCULT_TIMER,
             5, 5, 12,
             0xFF8000AD, true, false
         );
@@ -27,7 +27,7 @@ public final class CultDisplay extends SegmentedTextElement {
             new Pair(
                 Component.literal("Cult Timer: "), 
                 Component.literal(HudUtils.formatTime(StarCult.getTimeIfActive())),
-                getCachedState().color, 0xFFFFFFFF)
+                getCachedState().color(), 0xFFFFFFFF)
         };
     }
 }

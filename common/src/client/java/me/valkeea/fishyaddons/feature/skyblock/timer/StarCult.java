@@ -18,9 +18,9 @@ public final class StarCult {
     private static long meetingStart;
     private static boolean notified;
 
-    @VCListener({BooleanKey.CULT_TIMER, BooleanKey.CULT_ALARM})
+    @VCListener({BooleanKey.HUD_STARCULT_TIMER, BooleanKey.CULT_ALARM})
     public static void register() {
-        enabled = Config.get(BooleanKey.CULT_ALARM) || Config.get(BooleanKey.CULT_TIMER);
+        enabled = Config.get(BooleanKey.CULT_ALARM) || Config.get(BooleanKey.HUD_STARCULT_TIMER);
         if (!enabled) reset();
     }
 

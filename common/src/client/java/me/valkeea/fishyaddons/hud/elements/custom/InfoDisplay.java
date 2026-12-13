@@ -5,6 +5,7 @@ import java.awt.Rectangle;
 import me.valkeea.fishyaddons.hud.core.HudElement;
 import me.valkeea.fishyaddons.hud.core.HudElementState;
 import me.valkeea.fishyaddons.util.ModInfo;
+import me.valkeea.fishyaddons.vconfig.api.BooleanKey;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -121,11 +122,6 @@ public class InfoDisplay implements HudElement {
         // No cached state to invalidate
     }
 
-    @Override
-    public boolean isConfigurable() {
-        return false;
-    }    
-
     @Override public int getHudX() { return hudX; }
     @Override public int getHudY() { return hudY; }
     @Override public void setHudPosition(int x, int y) { this.hudX = x; this.hudY = y; }
@@ -139,4 +135,5 @@ public class InfoDisplay implements HudElement {
     @Override public void setHudBg(boolean bg) { this.bg = bg; }
     @Override public void setEditingMode(boolean editing) { /** not used */ }
     @Override public String getDisplayName() { return "Update Notification"; }
+    @Override public BooleanKey getKey() { return BooleanKey.NONE; }
 }

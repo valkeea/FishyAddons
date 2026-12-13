@@ -11,6 +11,8 @@ import me.valkeea.fishyaddons.hud.core.HudUtils;
 import me.valkeea.fishyaddons.vconfig.api.BooleanKey;
 import me.valkeea.fishyaddons.vconfig.api.Config;
 import me.valkeea.fishyaddons.vconfig.api.IntKey;
+import me.valkeea.fishyaddons.vconfig.ui.layout.Colors;
+import me.valkeea.fishyaddons.vconfig.ui.render.RenderUtils;
 import me.valkeea.fishyaddons.vconfig.ui.widget.dropdown.VCToggleMenu;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -19,12 +21,14 @@ import net.minecraft.network.chat.Component;
 
 /**
  * Elements with interactive features:
- * - Inventory buttons
- * - Clickable regions (lines)
- * - Tooltips
- * - Scrolling
- * - Toggle menus
- * - Line count control
+ * <ul>
+ * <li> Inventory buttons
+ * <li> Clickable regions (lines)
+ * <li> Tooltips
+ * <li> Scrolling
+ * <li> Toggle menus
+ * <li> Line count control
+ * </ul>
  */
 public abstract class InteractiveHudElement extends BaseHudElement implements ContainerElement {
     
@@ -41,10 +45,9 @@ public abstract class InteractiveHudElement extends BaseHudElement implements Co
     private ClickableRegionManager lineCountRegionManager;
 
     @SuppressWarnings("java:S107")    
-    protected InteractiveHudElement(BooleanKey hudKey, String displayName,
-                                   int defaultX, int defaultY, int defaultSize, int defaultColor,
-                                   boolean defaultOutline, boolean defaultBg) {
-        super(hudKey, displayName, defaultX, defaultY, defaultSize, defaultColor, defaultOutline, defaultBg);
+    protected InteractiveHudElement(BooleanKey hudKey, int defaultX, int defaultY, int defaultSize,
+                                    int defaultColor, boolean defaultOutline, boolean defaultBg) {
+        super(hudKey, defaultX, defaultY, defaultSize, defaultColor, defaultOutline, defaultBg);
         this.regionManager = new ClickableRegionManager();
         this.lineCountRegionManager = new ClickableRegionManager();
         loadMaxVisibleLines();
@@ -136,8 +139,8 @@ public abstract class InteractiveHudElement extends BaseHudElement implements Co
     /**
      * Check if mouse is over any menu
      */
-    protected boolean isMouseOverAnyMenu(double mouseX, double mouseY) {
-        return toggleMenus.stream().anyMatch(menu -> menu.isMouseOver(mouseX, mouseY));
+    protected boolean isMouseOverAnyMenu(double mX, double mY) {
+        return toggleMenus.stream().anyMatch(menu -> menu.isMouseOver(mX, mY));
     }
     
     /**
@@ -155,9 +158,9 @@ public abstract class InteractiveHudElement extends BaseHudElement implements Co
     /**
      * Handle mouse scroll on menus
      */
-    protected boolean handleMenuScroll(double mouseX, double mouseY, double amount) {
+    protected boolean handleMenuScroll(double mX, double mY, double amount) {
         for (VCToggleMenu menu : toggleMenus) {
-            if (menu.isMouseOver(mouseX, mouseY)) {
+            if (menu.isMouseOver(mX, mY)) {
                 return menu.mouseScrolled(amount);
             }
         }
@@ -167,10 +170,8 @@ public abstract class InteractiveHudElement extends BaseHudElement implements Co
     /**
      * Handle scrolling of display lines
      */
-    protected boolean handleLineScroll(double mouseX, double mouseY, double scrollAmount) {
-        if (!isMouseOver((int)mouseX, (int)mouseY)) {
-            return false;
-        }
+    protected boolean handleLineScroll(double mX, double mY, double scrollAmount) {
+        if (!isMouseOver((int)mX, (int)mY)) return false;
         
         int totalLines = getTotalLineCount();
         int maxStartIdx = Math.max(1, totalLines - maxVisibleLines + 1);
@@ -197,21 +198,21 @@ public abstract class InteractiveHudElement extends BaseHudElement implements Co
     }
 
 
-    protected void renderButtons(GuiGraphicsExtractor context, Minecraft mc, HudElementState state) {
-        float scale = state.size / 12.0F;
+    protected void renderButtons(GuiGraphicsExtractor gge, Minecraft mc, HudElementState state) {
+        float scale = state.size() / 12.0F;
         
         if (buttonManager == null || buttonManager.size() == 0) {
-            buttonManager = new HudButtonManager(state.x, state.y, scale);
+            buttonManager = new HudButtonManager(state.x(), state.y(), scale);
             setupButtons(buttonManager, state);
         } else {
-            buttonManager.updatePositions(state.x, state.y, scale);
+            buttonManager.updatePositions(state.x(), state.y(), scale);
         }
 
         var window = mc.getWindow();
         double actualMouseX = mc.mouseHandler.xpos() * window.getWidth() / (window.getGuiScale() * window.getScreenWidth());
         double actualMouseY = mc.mouseHandler.ypos() * window.getHeight() / (window.getGuiScale() * window.getScreenHeight());
         
-        var drawer = new HudDrawer(mc, context, state);
+        var drawer = new HudDrawer(mc, gge, state);
         buttonManager.render(drawer, actualMouseX, actualMouseY);
     }
     
@@ -219,7 +220,7 @@ public abstract class InteractiveHudElement extends BaseHudElement implements Co
         List<Component> lines = getDisplayLines(state);
         if (lines == null || lines.isEmpty()) return false;
         
-        int size = state.size;
+        int size = state.size();
         float scale = size / 12.0F;
         
         regionManager.clear();
@@ -228,8 +229,8 @@ public abstract class InteractiveHudElement extends BaseHudElement implements Co
             Component line = lines.get(i);
             if (line == null) continue;
             
-            int y = i * (size);
-            drawer.drawText(line, 0, y, state.color);
+            int y = i * (state.size());
+            drawer.drawText(line, 0, y, state.color());
             
             boolean clickable = isLineClickable(i, line);
             List<Component> tooltip = getTooltipForLine(i, line);
@@ -237,12 +238,12 @@ public abstract class InteractiveHudElement extends BaseHudElement implements Co
             
             if (clickable || hasTooltip) {
                 int lineWidth = mc.font.width(line);
-                int scaledY = (int)(state.y + i * size * scale);
+                int scaledY = (int)(state.y() + i * size * scale);
                 
                 var region = regionManager.addLine(
-                    state.x, scaledY, 
+                    state.x(), scaledY, 
                     (int)(lineWidth * scale), 
-                    (int)(size * scale), 
+                    (int)(state.size() * scale), 
                     line, 
                     clickable ? this::handleLineClick : null
                 );
@@ -269,7 +270,7 @@ public abstract class InteractiveHudElement extends BaseHudElement implements Co
 
         var mc = Minecraft.getInstance();
         var state = getCachedState();
-        float scale = state.size / 12.0F;
+        float scale = state.size() / 12.0F;
 
         if (shouldHandleLineClicks(mc) &&
             lineCountRegionManager.handleClick(click.x(), click.y(), click.button())) {
@@ -289,13 +290,13 @@ public abstract class InteractiveHudElement extends BaseHudElement implements Co
     /**
      * Render line count control
      */
-    protected void renderLineCountControl(GuiGraphicsExtractor context, Minecraft mc, HudElementState state, int mouseX, int mouseY) {
+    protected void renderLineCountControl(GuiGraphicsExtractor gge, Minecraft mc, HudElementState state, int mX, int mY) {
         if (maxVisibleLines < 0 || getMaxLinesConfigKey() == IntKey.NONE || buttonManager == null) return;
         
-        var drawer = new HudDrawer(mc, context, state);
+        var drawer = new HudDrawer(mc, gge, state);
         var regions = buttonManager.renderLineCountControl(
-            mc, drawer, calculateContentWidth(mc), state.color, 
-            maxVisibleLines, mouseX, mouseY
+            mc, drawer, calculateContentWidth(mc), state.color(), 
+            maxVisibleLines, mX, mY
         );
         
         if (regions != null) {
@@ -367,9 +368,9 @@ public abstract class InteractiveHudElement extends BaseHudElement implements Co
      * Check if element or its interactive components are currently hovered.
      */
     @Override
-    public boolean isHovered(double mouseX, double mouseY) {
+    public boolean isHovered(double mX, double mY) {
 
-        if (isAnyMenuVisible() && isMouseOverAnyMenu(mouseX, mouseY)) {
+        if (isAnyMenuVisible() && isMouseOverAnyMenu(mX, mY)) {
             return true;
         }
         
@@ -385,21 +386,21 @@ public abstract class InteractiveHudElement extends BaseHudElement implements Co
         int maxY = bounds.y + bounds.height + padding;
         
         if (shouldShowButtons(mc) && buttonManager != null && buttonManager.size() > 0) {
-            float scale = state.size / 12.0F;
-            int buttonAreaY = state.y - (int)(21 * scale);
+            float scale = state.size() / 12.0F;
+            int buttonAreaY = state.y() - (int)(21 * scale);
             int buttonAreaWidth = buttonManager.getTotalW();
             
             minY = Math.min(minY, buttonAreaY - padding);
-            maxX = Math.max(maxX, state.x + buttonAreaWidth + padding);
+            maxX = Math.max(maxX, state.x() + buttonAreaWidth + padding);
             
             if (getMaxLinesConfigKey() != IntKey.NONE) {
                 int buttonSpacing = (int)(2 * scale);
                 int extraWidth = (int)(80 * scale); // Extra width
-                maxX = Math.max(maxX, state.x + buttonAreaWidth + buttonSpacing * 2 + extraWidth);
+                maxX = Math.max(maxX, state.x() + buttonAreaWidth + buttonSpacing * 2 + extraWidth);
             }
         }
         
-        return mouseX > minX && mouseX < maxX && mouseY > minY && mouseY < maxY;
+        return mX > minX && mX < maxX && mY > minY && mY < maxY;
     }
     
     @Override
@@ -409,28 +410,28 @@ public abstract class InteractiveHudElement extends BaseHudElement implements Co
     }
     
     @Override
-    protected final void postRender(GuiGraphicsExtractor context, Minecraft mc, HudElementState state, int mouseX, int mouseY) {
+    protected final void postRender(GuiGraphicsExtractor gge, Minecraft mc, HudElementState state, int mX, int mY) {
 
         if (!isEditingMode() && shouldShowButtons(mc)) {
-            renderButtons(context, mc, state);
-            renderLineCountControl(context, mc, state, mouseX, mouseY);
+            renderButtons(gge, mc, state);
+            renderLineCountControl(gge, mc, state, mX, mY);
         }
         
         if (!isEditingMode() && isInventoryOpen(mc)) {
             var window = mc.getWindow();
             double actualMouseX = mc.mouseHandler.xpos() * window.getWidth() / (window.getGuiScale() * window.getScreenWidth());
             double actualMouseY = mc.mouseHandler.ypos() * window.getHeight() / (window.getGuiScale() * window.getScreenHeight());
-            var drawer = new HudDrawer(mc, context, state);
-            regionManager.renderTooltips(context, drawer, actualMouseX, actualMouseY);
+            var drawer = new HudDrawer(mc, gge, state);
+            regionManager.renderTooltips(gge, drawer, actualMouseX, actualMouseY);
         }
 
-        postRenderCustom(context, mc, state, mouseX, mouseY);
+        postRenderCustom(gge, mc, state, mX, mY);
     }
     
     /**
      * Custom rendering after matrix pop
      */
-    protected void postRenderCustom(GuiGraphicsExtractor context, Minecraft mc, HudElementState state, int mouseX, int mouseY) {}
+    protected void postRenderCustom(GuiGraphicsExtractor gge, Minecraft mc, HudElementState state, int mX, int mY) {}
 
     @Override
     protected boolean renderContent(HudDrawer drawer, Minecraft mc, HudElementState state) {
@@ -438,13 +439,22 @@ public abstract class InteractiveHudElement extends BaseHudElement implements Co
         drawCustomContent(drawer, mc, state);
         return true;
     }
-    
+
+    @Override
+    protected void drawBackGround(GuiGraphicsExtractor gge, Minecraft mc, HudElementState state) {
+        float scale = state.size() / 12.0F;
+        int g = Math.max(4, (int)(4 * scale));
+        int bgWidth = (int)(calculateContentWidth(mc) * scale);
+        int bgHeight = (int)(calculateContentHeight(mc) * scale);
+        RenderUtils.frame(gge, state.x() - g, state.y() - g, bgWidth + g, bgHeight + g, 0x80000000, Colors.SCROLLBAR_TRACK);
+    }
+
     @Override
     protected int calculateContentWidth(Minecraft mc) {
         var state = getCachedState();
         List<Component> lines = getDisplayLines(state);
         if (lines == null) return 12;
-        return HudUtils.getMaxLineWidth(mc, lines, state.size / 12.0F);
+        return HudUtils.getMaxLineWidth(mc, lines, state.size() / 12.0F);
     }
     
     @Override
@@ -452,6 +462,6 @@ public abstract class InteractiveHudElement extends BaseHudElement implements Co
         var state = getCachedState();
         List<Component> lines = getDisplayLines(state);
         if (lines == null) return 12;
-        return (int)(lines.size() * 12 * (state.size / 12.0F));
+        return (int)(lines.size() * 12 * (state.size() / 12.0F));
     }
 }

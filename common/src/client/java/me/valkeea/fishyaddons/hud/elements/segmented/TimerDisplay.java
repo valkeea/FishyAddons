@@ -10,8 +10,7 @@ public class TimerDisplay extends SegmentedTextElement {
     
     public TimerDisplay() {
         super(
-            BooleanKey.HUD_TIMER_ENABLED,
-            "Beacon: ",
+            BooleanKey.HUD_GALATEA_BEACON,
             5, 5,
             12,
             0xFFC8D9C0,
@@ -33,7 +32,7 @@ public class TimerDisplay extends SegmentedTextElement {
         
         var label = Component.literal("Beacon:");
         var value = Component.literal(" " + HudUtils.formatTime(secondsLeft));
-        int labelColor = getCachedState().color;
+        int labelColor = getCachedState().color();
         int valueColor = 0xFFFFFFFF;
         
         return new Pair[] {

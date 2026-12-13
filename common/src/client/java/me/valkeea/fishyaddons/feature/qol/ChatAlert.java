@@ -26,9 +26,9 @@ public class ChatAlert {
     private static final long TRIGGER_COOLDOWN_MS = 1000;
     private static final Map<String, Long> lastTriggerTime = new ConcurrentHashMap<>();
 
-    @VCListener(BooleanKey.CHAT_ALERTS)
+    @VCListener(BooleanKey.HUD_CHAT_ALERTS)
     public static void refresh() {
-        enabled = Config.get(BooleanKey.CHAT_ALERTS);
+        enabled = Config.get(BooleanKey.HUD_CHAT_ALERTS);
         BaseAnalysis.clearCaches();
     }
 

@@ -44,8 +44,7 @@ public class CollectionDisplay extends InteractiveHudElement {
     
     private CollectionDisplay() {
         super(
-            BooleanKey.HUD_COLLECTION_ENABLED,
-            "Collection Tracker",
+            BooleanKey.HUD_COLLECTION,
             20, 280,
             12,
             0xFF9BF3FF,
@@ -248,11 +247,11 @@ public class CollectionDisplay extends InteractiveHudElement {
         if (goalManager.hasActiveGoal() && !isEditingMode()) {
             double progress = goalManager.getProgress();
             if (progress > 0) {
-                lines.add(getGoalProgressLine(progress, state.color));
+                lines.add(getGoalProgressLine(progress, state.color()));
             }
         }
 
-        List<Component> formattedLines = displayCache.getFormattedCollectionLines(state.color);
+        List<Component> formattedLines = displayCache.getFormattedCollectionLines(state.color());
         int startIdx = visibleLineIdx - 1;
         int endIdx = Math.min(startIdx + maxVisibleLines, formattedLines.size());
         
@@ -260,7 +259,7 @@ public class CollectionDisplay extends InteractiveHudElement {
             lines.addAll(formattedLines.subList(startIdx, endIdx));
         }
         
-        lines.add(displayCache.getTimerLine(state.color));
+        lines.add(displayCache.getTimerLine(state.color()));
 
         List<Component> promptLines = displayCache.getFormattedRecipePromptLines();
         if (!promptLines.isEmpty()) {
@@ -314,9 +313,9 @@ public class CollectionDisplay extends InteractiveHudElement {
 
         if (!isEditingMode() && isInventoryOpen(mc)) {
         
-            float scale = state.size / 12.0F;
-            int hudX = state.x;
-            int hudY = state.y;
+            float scale = state.size() / 12.0F;
+            int hudX = state.x();
+            int hudY = state.y();
             int buttonWidth = (int)(45 * scale);
             int h = window.getGuiScaledHeight();
             
@@ -448,7 +447,7 @@ public class CollectionDisplay extends InteractiveHudElement {
 
         if (isInventoryOpen(Minecraft.getInstance()) && shouldRender()) {
 
-            float scale = getCachedState().size / 12.0F;
+            float scale = getCachedState().size() / 12.0F;
             if (handleMenuClick(click, scale)) return true;
         }
         

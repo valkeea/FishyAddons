@@ -33,7 +33,7 @@ public class SearchHudElement extends InteractiveHudElement {
     private static boolean isContainer = false;
     
     public SearchHudElement() {
-        super(BooleanKey.INV_SEARCH, "Item Search", 100, 10, 20, 0xFFFFFFFF, false, true);
+        super(BooleanKey.INV_SEARCH, 100, 10, 20, 0xFFFFFFFF, false, true);
         var mc = Minecraft.getInstance();
         if (mc.font != null) {
             searchField = new VCTextField(mc.font, 10, 10, 150, 15, Component.literal(SEARCH_PLACEHOLDER));
@@ -90,9 +90,9 @@ public class SearchHudElement extends InteractiveHudElement {
     
     private void updateDimensions() {
         var state = getCachedState();
-        int hudX = state.x;
-        int hudY = state.y;
-        int size = state.size;
+        int hudX = state.x();
+        int hudY = state.y();
+        int size = state.size();
         float scale = size / 15.0F;
         int scaledWidth = (int)(150 * scale);
         int scaledHeight = (int)(15 * scale);
@@ -118,9 +118,9 @@ public class SearchHudElement extends InteractiveHudElement {
     private void renderContent(GuiGraphicsExtractor context, int mouseX, int mouseY) {
         
         var state = getCachedState();
-        int hudX = state.x;
-        int hudY = state.y;
-        int size = state.size;
+        int hudX = state.x();
+        int hudY = state.y();
+        int size = state.size();
         float scale = size / 15.0F;
         int scaledWidth = (int)(150 * scale);
         int scaledHeight = (int)(15 * scale);
@@ -176,9 +176,9 @@ public class SearchHudElement extends InteractiveHudElement {
         
         if (searchField != null && searchField.isVisible()) {
             var state = getCachedState();
-            int hudX = state.x;
-            int hudY = state.y;
-            float scale = state.size / 15.0F;
+            int hudX = state.x();
+            int hudY = state.y();
+            float scale = state.size() / 15.0F;
             int scaledWidth = (int)(150 * scale);
             int scaledHeight = (int)(15 * scale);
 
@@ -251,10 +251,10 @@ public class SearchHudElement extends InteractiveHudElement {
     @Override
     public Rectangle getBounds(Minecraft mc) {
         var state = getCachedState();
-        float scale = state.size / 15.0F;
+        float scale = state.size() / 15.0F;
         int scaledWidth = (int)(150 * scale);
         int scaledHeight = (int)(15 * scale);
-        return new Rectangle(state.x, state.y, scaledWidth, scaledHeight);
+        return new Rectangle(state.x(), state.y(), scaledWidth, scaledHeight);
     }
 
     @Override

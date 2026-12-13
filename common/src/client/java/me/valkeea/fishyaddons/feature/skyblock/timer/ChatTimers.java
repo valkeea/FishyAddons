@@ -52,11 +52,11 @@ public class ChatTimers {
         } else if (timer > 0)  timerAlerted = false;
     }
 
-    @VCListener({BooleanKey.BEACON_ALARM, BooleanKey.HUD_TIMER_ENABLED})
+    @VCListener({BooleanKey.BEACON_ALARM, BooleanKey.HUD_GALATEA_BEACON})
     public static void refresh() {
         getInstance();
         INSTANCE.alarmEnabled = Config.get(BooleanKey.BEACON_ALARM);
-        INSTANCE.hudEnabled = Config.get(BooleanKey.HUD_TIMER_ENABLED);
+        INSTANCE.hudEnabled = Config.get(BooleanKey.HUD_GALATEA_BEACON);
     }
 
     public boolean isBeaconAlarmOn() {

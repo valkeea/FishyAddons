@@ -2,6 +2,7 @@ package me.valkeea.fishyaddons.hud.core;
 
 import java.awt.Rectangle;
 
+import me.valkeea.fishyaddons.vconfig.api.BooleanKey;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
@@ -23,9 +24,10 @@ public interface HudElement {
     Rectangle getBounds(Minecraft mc);
     HudElementState getCachedState();
     void invalidateCache();
+    BooleanKey getKey();
     
     default boolean isConfigurable() {
-        return true;
+        return getKey() != BooleanKey.NONE;
     }
 
     default boolean hasCosmetics() {

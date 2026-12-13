@@ -18,22 +18,21 @@ public abstract class SimpleTextElement extends BaseHudElement {
     private final String placeholderText;
 
     @SuppressWarnings("java:S107")
-    protected SimpleTextElement(BooleanKey hudKey, String displayName, String placeholderText,
-                                 int defaultX, int defaultY, int defaultSize, int defaultColor,
-                                 boolean defaultOutline, boolean defaultBg) {
-        super(hudKey, displayName, defaultX, defaultY, defaultSize, defaultColor, defaultOutline, defaultBg);
+    protected SimpleTextElement(BooleanKey hudKey, String placeholderText, int defaultX, int defaultY,
+                                int defaultSize, int defaultColor, boolean defaultOutline, boolean defaultBg) {
+        super(hudKey, defaultX, defaultY, defaultSize, defaultColor, defaultOutline, defaultBg);
         this.placeholderText = placeholderText;
     }
 
     @Override
     protected final boolean renderContent(HudDrawer drawer, Minecraft mc, HudElementState state) {
-
-        Component text = getText();
-        if (text == null || text.getString().isEmpty()) {
-            if (isEditingMode()) {
-                text = Component.literal(placeholderText);
-            } else return false;
+        if (isEditingMode()) {
+            renderEditingMode(drawer, mc, state);
+            return false;
         }
+
+        var text = getText();
+        if (text == null || text.getString().isBlank()) return false;
         
         int alignment = getTextAlignment();
         int textWidth = mc.font.width(text);
@@ -48,8 +47,8 @@ public abstract class SimpleTextElement extends BaseHudElement {
     }
 
     @Override
-    public void drawBackGround(GuiGraphicsExtractor context, Minecraft mc, HudElementState state) {
-        float scale = state.size / 12.0F;
+    public void drawBackGround(GuiGraphicsExtractor gge, Minecraft mc, HudElementState state) {
+        float scale = state.size() / 12.0F;
         int textWidth = (int)(calculateContentWidth(mc) * scale);
         int textHeight = (int)(calculateContentHeight(mc) * scale);
         int alignment = getTextAlignment();
@@ -58,13 +57,30 @@ public abstract class SimpleTextElement extends BaseHudElement {
             case 2 -> -textWidth;
             default -> 0;
         };
-        HudUtils.drawBackground(context, state.x + xOffset, state.y, textWidth, textHeight);
+        HudUtils.drawBackground(gge, state.x() + xOffset, state.y(), textWidth, textHeight);
+    }
+
+    @Override
+    protected void renderEditingMode(HudDrawer drawer, Minecraft mc, HudElementState state) {
+        var text = getText() == null || getText().getString().isBlank()
+            ? Component.literal(placeholderText)
+            : getText();
+
+        int alignment = getTextAlignment();
+        int textWidth = mc.font.width(text);
+        int x = switch (alignment) {
+            case 1 -> -textWidth / 2;
+            case 2 -> -textWidth;
+            default -> 0;
+        };
+
+        drawer.drawText(text, x, 0, getTextColor());
     }
 
     @Override
     protected final int calculateContentWidth(Minecraft mc) {
         Component text = getText();
-        if (text == null || text.getString().isEmpty()) {
+        if (text == null || text.getString().isBlank()) {
             text = Component.literal(placeholderText);
         }
         return Math.max(80, mc.font.width(text));
@@ -79,7 +95,7 @@ public abstract class SimpleTextElement extends BaseHudElement {
     public Rectangle getBounds(Minecraft mc) {
 
         var state = getCachedState();
-        float scale = state.size / 12.0F;
+        float scale = state.size() / 12.0F;
 
         int textWidth = (int)(calculateContentWidth(mc) * scale);
         int textHeight = (int)(calculateContentHeight(mc) * scale);
@@ -91,7 +107,7 @@ public abstract class SimpleTextElement extends BaseHudElement {
             default -> 0;
         };
 
-        return new Rectangle(state.x + x, state.y, textWidth, textHeight);
+        return new Rectangle(state.x() + x, state.y(), textWidth, textHeight);
     }
 
     /**
@@ -102,11 +118,8 @@ public abstract class SimpleTextElement extends BaseHudElement {
         return 0;
     }
 
-    /**
-     * Return the text color, or -1 to use the default element color
-     */
     protected int getTextColor() {
-        return getCachedState().color;
+        return getCachedState().color();
     }
 
     /**

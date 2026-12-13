@@ -6,14 +6,15 @@ import me.valkeea.fishyaddons.hud.core.HudDrawer;
 import me.valkeea.fishyaddons.hud.core.HudElement;
 import me.valkeea.fishyaddons.hud.core.HudElementState;
 import me.valkeea.fishyaddons.hud.core.HudUtils;
+import me.valkeea.fishyaddons.vconfig.annotation.VCModule;
 import me.valkeea.fishyaddons.vconfig.api.BooleanKey;
 import me.valkeea.fishyaddons.vconfig.config.impl.HudConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
+@VCModule
 public abstract class BaseHudElement implements HudElement {
-    private final String hudKey;
-    private final String displayName;
+    private final BooleanKey key;
     private final int defaultX;
     private final int defaultY;
     private final int defaultSize;
@@ -25,11 +26,9 @@ public abstract class BaseHudElement implements HudElement {
     private HudElementState cachedState = null;
 
     @SuppressWarnings("java:S107")
-    protected BaseHudElement(BooleanKey hudKey, String displayName, 
-                           int defaultX, int defaultY, int defaultSize, int defaultColor,
+    protected BaseHudElement(BooleanKey key, int defaultX, int defaultY, int defaultSize, int defaultColor,
                            boolean defaultOutline, boolean defaultBg) {
-        this.hudKey = hudKey.getString();
-        this.displayName = displayName;
+        this.key = key;
         this.defaultX = defaultX;
         this.defaultY = defaultY;
         this.defaultSize = defaultSize;
@@ -39,38 +38,40 @@ public abstract class BaseHudElement implements HudElement {
     }
 
     @Override
-    public final void render(GuiGraphicsExtractor context, Minecraft mc, int mouseX, int mouseY) {
+    public final void render(GuiGraphicsExtractor gge, Minecraft mc, int mX, int mY) {
         if (!editingMode && !shouldRender()) return;
 
         var state = getCachedState();
-        float scale = state.size / 12.0F;
+        float scale = state.size() / 12.0F;
 
-        if (state.bg) drawBackGround(context, mc, state);
+        if (state.bg()) drawBackGround(gge, mc, state);
 
-        context.pose().pushMatrix();
-        context.pose().translate(state.x, state.y);
-        context.pose().scale(scale, scale);
+        gge.pose().pushMatrix();
+        gge.pose().translate(state.x(), state.y());
+        gge.pose().scale(scale, scale);
 
-        var drawer = new HudDrawer(mc, context, state);
+        var drawer = new HudDrawer(mc, gge, state);
         var rendered = renderContent(drawer, mc, state);
 
-        context.pose().popMatrix();
+        gge.pose().popMatrix();
         if (!rendered) return;
 
-        postRender(context, mc, state, mouseX, mouseY);
+        postRender(gge, mc, state, mX, mY);
         
         if (editingMode) {
             renderEditingMode(drawer, mc, state);
         }
     }
 
-    protected final boolean isMouseOver(double mouseX, double mouseY) {
+    protected final boolean isMouseOver(double mX, double mY) {
         var bounds = getBounds(Minecraft.getInstance());
-        return bounds.contains(mouseX, mouseY);
+        return bounds.contains(mX, mY);
 
     }
 
     protected abstract boolean shouldRender();
+
+    /** Render the main content of the HUD element. Exits post-render if the method returns false */
     protected abstract boolean renderContent(HudDrawer drawer, Minecraft mc, HudElementState state);
     protected abstract int calculateContentWidth(Minecraft mc);
     protected abstract int calculateContentHeight(Minecraft mc);
@@ -79,11 +80,11 @@ public abstract class BaseHudElement implements HudElement {
      * Draw background based on content size.
      * Default implementation draws a simple rectangle, can be overridden for custom backgrounds.
      */
-    protected void drawBackGround(GuiGraphicsExtractor context, Minecraft mc, HudElementState state) {
-        float scale = state.size / 12.0F;
+    protected void drawBackGround(GuiGraphicsExtractor gge, Minecraft mc, HudElementState state) {
+        float scale = state.size() / 12.0F;
         int bgWidth = (int)(calculateContentWidth(mc) * scale);
         int bgHeight = (int)(calculateContentHeight(mc) * scale);
-        HudUtils.drawBackground(context, state.x, state.y, bgWidth, bgHeight);
+        HudUtils.drawBackground(gge, state.x(), state.y(), bgWidth, bgHeight);
     }    
     
     /**
@@ -94,7 +95,7 @@ public abstract class BaseHudElement implements HudElement {
     /**
      * Rendering after matrix pop
      */
-    protected void postRender(GuiGraphicsExtractor context, Minecraft mc, HudElementState state, int mouseX, int mouseY) {}
+    protected void postRender(GuiGraphicsExtractor gge, Minecraft mc, HudElementState state, int mX, int mY) {}
 
     /**
      * Perform actions after cache refresh
@@ -104,12 +105,12 @@ public abstract class BaseHudElement implements HudElement {
     @Override
     public Rectangle getBounds(Minecraft mc) {
         var state = getCachedState();
-        float scale = state.size / 12.0F;
+        float scale = state.size() / 12.0F;
         
         int width = (int)(calculateContentWidth(mc) * scale);
         int height = (int)(calculateContentHeight(mc) * scale);
         
-        return new Rectangle(state.x, state.y, width, height);
+        return new Rectangle(state.x(), state.y(), width, height);
     }
 
     @Override
@@ -135,7 +136,7 @@ public abstract class BaseHudElement implements HudElement {
 
     /** The key used for state getters/setters */
     protected String getHudKey() {
-        return hudKey;
+        return key.getString();
     }
 
     @Override
@@ -160,7 +161,8 @@ public abstract class BaseHudElement implements HudElement {
     @Override public final boolean getHudBg() { return HudConfig.getHudBg(getHudKey(), defaultBg); }
     @Override public final void setHudBg(boolean bg) { HudConfig.setHudBg(getHudKey(), bg); }
     @Override public final void setEditingMode(boolean editing) { this.editingMode = editing; }
-    @Override public final String getDisplayName() { return displayName; }
+    @Override public final String getDisplayName() { return HudUtils.toDisplayName(getKey()); }
+    @Override public final BooleanKey getKey() { return key; }
     
     protected final boolean isEditingMode() { return editingMode; }
 }

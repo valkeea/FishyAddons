@@ -56,7 +56,7 @@ public class QolConfig {
     private static boolean skipF5;
 
     @UIDropdown(
-        key = BooleanKey.HUD_METRICS_ENABLED, provider = "getProvider",
+        key = BooleanKey.HUD_NETWORK_METRICS, provider = "getProvider",
         name = "Debug HUD §7(§8*Ping/TPS/FPS*§7)",        
         description = {
             "Shows your current ping, fps and a tps estimate in the hud.",
@@ -113,8 +113,7 @@ public class QolConfig {
     }
 
     @UIToggle(
-        key = BooleanKey.CHAT_ALERTS,
-        name = "Chat *Alerts*",
+        key = BooleanKey.HUD_CHAT_ALERTS, name = "Chat *Alerts*",
         description = {
             "Custom alerts with optional title, sound and autochat on",
             " chat events. Be specific to prevent undesired matches."

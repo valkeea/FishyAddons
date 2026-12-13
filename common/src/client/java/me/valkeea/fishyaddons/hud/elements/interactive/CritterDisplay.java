@@ -27,7 +27,6 @@ public class CritterDisplay extends InteractiveHudElement {
     private CritterDisplay() {
         super(
             BooleanKey.TRACK_CRITTERS,
-            "Critter Display",
             20, 320, 12, 0xFF9BF3FF,
             false, true
         );
@@ -105,9 +104,9 @@ public class CritterDisplay extends InteractiveHudElement {
 
         if (!isEditingMode() && isInventoryOpen(mc)) {
         
-            float scale = state.size / 12.0F;
-            int hudX = state.x;
-            int hudY = state.y;
+            float scale = state.size() / 12.0F;
+            int hudX = state.x();
+            int hudY = state.y();
             int h = window.getGuiScaledHeight();
             
             if (modeMenu.isVisible() && screen != null) {

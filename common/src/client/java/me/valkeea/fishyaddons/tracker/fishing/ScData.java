@@ -48,7 +48,7 @@ public class ScData {
     }
 
     public static void refresh() {
-        enabled = Config.get(BooleanKey.HUD_CATCH_GRAPH_ENABLED) && 
+        enabled = Config.get(BooleanKey.HUD_SC_CATCH_GRAPH) && 
                   Config.get(BooleanKey.TRACK_SCS);
     }
 

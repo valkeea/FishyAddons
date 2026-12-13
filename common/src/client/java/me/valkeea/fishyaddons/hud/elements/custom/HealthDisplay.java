@@ -6,8 +6,10 @@ import java.util.List;
 import me.valkeea.fishyaddons.hud.core.HudDrawer;
 import me.valkeea.fishyaddons.hud.core.HudElement;
 import me.valkeea.fishyaddons.hud.core.HudElementState;
+import me.valkeea.fishyaddons.hud.core.HudUtils;
 import me.valkeea.fishyaddons.tracker.profit.ValuableMobs;
 import me.valkeea.fishyaddons.tracker.profit.ValuableMobs.ValuableMobInfo;
+import me.valkeea.fishyaddons.vconfig.api.BooleanKey;
 import me.valkeea.fishyaddons.vconfig.config.impl.HudConfig;
 import me.valkeea.fishyaddons.vconfig.ui.render.RenderUtils;
 import net.minecraft.client.Minecraft;
@@ -16,7 +18,7 @@ import net.minecraft.network.chat.Component;
 
 public class HealthDisplay implements HudElement {
     private boolean editingMode = false;
-    private static final String HUD_KEY = me.valkeea.fishyaddons.vconfig.api.BooleanKey.HUD_HEALTH_ENABLED.getString();
+    private static final BooleanKey key = BooleanKey.HUD_MOB_HEALTH;
     private HudElementState cachedState = null;
 
     @Override
@@ -24,10 +26,10 @@ public class HealthDisplay implements HudElement {
         if (!editingMode && !ValuableMobs.displayOn()) return;
 
         var state = getCachedState();
-        int hudX = state.x;
-        int hudY = state.y;
-        int size = state.size;
-        boolean showBg = state.bg;
+        int hudX = state.x();
+        int hudY = state.y();
+        int size = state.size();
+        boolean showBg = state.bg();
         float scale = size / 12.0F;
 
         List<ValuableMobInfo> valuableMobs = ValuableMobs.getValuableMobs();
@@ -84,8 +86,8 @@ public class HealthDisplay implements HudElement {
 
         if (maxHealth == null || maxHealth.isEmpty() || currentHealth == null || currentHealth.isEmpty()) return;
 
-        int size = state.size;
-        int color = state.color;
+        int size = state.size();
+        int color = state.color();
 
         String healthFormat = getHealthFormatCode(healthPercent);
         String health = healthFormat + String.format("%s/%s§c❤", currentHealth, maxHealth);
@@ -217,17 +219,18 @@ public class HealthDisplay implements HudElement {
         invalidateCache();
     }
 
-    @Override public int getHudX() { return HudConfig.getHudX(HUD_KEY, 5); }
-    @Override public int getHudY() { return HudConfig.getHudY(HUD_KEY, 5); }
-    @Override public void setHudPosition(int x, int y) { HudConfig.setHudX(HUD_KEY, x); HudConfig.setHudY(HUD_KEY, y); }
-    @Override public int getHudSize() { return HudConfig.getHudSize(HUD_KEY, 12); }
-    @Override public void setHudSize(int size) { HudConfig.setHudSize(HUD_KEY, size); }
-    @Override public int getHudColor() { return HudConfig.getHudColor(HUD_KEY, 0xFF6FFF98); }
-    @Override public void setHudColor(int color) { HudConfig.setHudColor(HUD_KEY, color); }
-    @Override public boolean getHudOutline() { return HudConfig.getHudOutline(HUD_KEY, false); }
-    @Override public void setHudOutline(boolean outline) { HudConfig.setHudOutline(HUD_KEY, outline); }   
-    @Override public boolean getHudBg() { return HudConfig.getHudBg(HUD_KEY, true); }
-    @Override public void setHudBg(boolean bg) { HudConfig.setHudBg(HUD_KEY, bg); }
+    @Override public int getHudX() { return HudConfig.getHudX(key.getString(), 5); }
+    @Override public int getHudY() { return HudConfig.getHudY(key.getString(), 5); }
+    @Override public void setHudPosition(int x, int y) { HudConfig.setHudX(key.getString(), x); HudConfig.setHudY(key.getString(), y); }
+    @Override public int getHudSize() { return HudConfig.getHudSize(key.getString(), 12); }
+    @Override public void setHudSize(int size) { HudConfig.setHudSize(key.getString(), size); }
+    @Override public int getHudColor() { return HudConfig.getHudColor(key.getString(), 0xFF6FFF98); }
+    @Override public void setHudColor(int color) { HudConfig.setHudColor(key.getString(), color); }
+    @Override public boolean getHudOutline() { return HudConfig.getHudOutline(key.getString(), false); }
+    @Override public void setHudOutline(boolean outline) { HudConfig.setHudOutline(key.getString(), outline); }   
+    @Override public boolean getHudBg() { return HudConfig.getHudBg(key.getString(), true); }
+    @Override public void setHudBg(boolean bg) { HudConfig.setHudBg(key.getString(), bg); }
     @Override public void setEditingMode(boolean editing) { this.editingMode = editing; }
-    @Override public String getDisplayName() { return "Health Display"; }
+    @Override public BooleanKey getKey() { return key; }
+    @Override public String getDisplayName() { return HudUtils.toDisplayName(key); }
 }

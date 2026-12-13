@@ -3,6 +3,8 @@ package me.valkeea.fishyaddons.hud.core;
 import java.util.List;
 
 import me.valkeea.fishyaddons.compat.McApi;
+import me.valkeea.fishyaddons.util.text.StringUtils;
+import me.valkeea.fishyaddons.vconfig.api.BooleanKey;
 import me.valkeea.fishyaddons.vconfig.ui.render.RenderUtils;
 import me.valkeea.fishyaddons.vconfig.ui.widget.VCVisuals;
 import net.minecraft.client.Minecraft;
@@ -13,7 +15,13 @@ import net.minecraft.resources.Identifier;
 
 public class HudUtils {
     private HudUtils() {}
-    
+
+    public static String toDisplayName(BooleanKey key) {
+        return StringUtils.capitalize(
+            key.toString().replace("HUD_", "")
+            .replace("_", " ").toLowerCase());
+    }
+
     /**
      * Calculate maximum width of text lines
      */
@@ -45,9 +53,8 @@ public class HudUtils {
     /**
      * Standard background
      */
-    public static void drawBackground(net.minecraft.client.gui.GuiGraphicsExtractor context, 
-                                     int x, int y, int width, int height) {
-        context.fill(x + 1, y + 2, x + width + 2, y + height - 1, 0x80000000);
+    public static void drawBackground(GuiGraphicsExtractor gge, int x, int y, int w, int h) {
+        gge.fill(x + 1, y + 2, x + w + 2, y + h - 1, 0x80000000);
     }
 
     @SuppressWarnings("squid:S107")
@@ -76,19 +83,6 @@ public class HudUtils {
      */
     public static String formatNum(long number) {
         return String.format("%,d", number);
-    }
-    
-    /**
-     * Format coins/value display
-     */
-    public static String formatCoins(double coins) {
-        if (coins >= 1_000_000.0) {
-            return String.format("%.1fM", coins / 1_000_000.0);
-        } else if (coins >= 1_000.0) {
-            return String.format("%.1fK", coins / 1_000.0);
-        } else {
-            return String.format("%.0f", coins);
-        }
     }
 
     /**

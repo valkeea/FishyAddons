@@ -16,7 +16,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 
 public class SkillXpDisplay implements HudElement {
-    private static final String HUD_KEY = BooleanKey.HUD_SKILL_XP.getString();
+    private static final BooleanKey key = BooleanKey.HUD_SKILL_XP;
     private static final String RATE_SUFFIX = "§8/h ";
     private static final String TOTAL_FORMAT = "§8(§7%,d§8) ";
         
@@ -159,10 +159,10 @@ public class SkillXpDisplay implements HudElement {
                                    HudElementState state, Minecraft mc) {
         if (!editingMode && caches.isEmpty()) return;
         
-        int hudX = state.x;
-        int hudY = state.y;
-        int size = state.size;
-        boolean showBg = state.bg;
+        int hudX = state.x();
+        int hudY = state.y();
+        int size = state.size();
+        boolean showBg = state.bg();
         float scale = size / 12.0F;
 
         if (editingMode && caches.isEmpty()) {
@@ -171,7 +171,7 @@ public class SkillXpDisplay implements HudElement {
                 Component.literal("Skill XP Tracker"), 
                 hudX, 
                 hudY, 
-                state.color, 
+                state.color(), 
                 false
             );
             return;
@@ -206,7 +206,7 @@ public class SkillXpDisplay implements HudElement {
         
         var drawer = new HudDrawer(mc, context, state);
         // Draw skill label
-        drawer.drawText(cache.skillLabel, currentX, yOffset, state.color);
+        drawer.drawText(cache.skillLabel, currentX, yOffset, state.color());
         currentX += mc.font.width(cache.skillLabel);
         
         // Draw rate value
@@ -219,7 +219,7 @@ public class SkillXpDisplay implements HudElement {
         
         // Draw fishing stats if available
         if (cache.hasFishingData) {
-            drawer.drawText(cache.catchLabel, currentX, yOffset, state.color);
+            drawer.drawText(cache.catchLabel, currentX, yOffset, state.color());
             currentX += mc.font.width(cache.catchLabel);
 
             drawer.drawText(cache.catchRateText, currentX, yOffset, 0xFFFFFFFF);
@@ -228,7 +228,7 @@ public class SkillXpDisplay implements HudElement {
             drawer.drawText(cache.catchTotal, currentX, yOffset, 0xFFAAAAAA);
             currentX += mc.font.width(cache.catchTotal);
 
-            drawer.drawText(cache.mobLabel, currentX, yOffset, state.color);
+            drawer.drawText(cache.mobLabel, currentX, yOffset, state.color());
             currentX += mc.font.width(cache.mobLabel);
 
             drawer.drawText(cache.mobRateText, currentX, yOffset, 0xFFFFFFFF);
@@ -242,7 +242,7 @@ public class SkillXpDisplay implements HudElement {
                                 int lineHeight, float scale, HudElementState state) {
 
         String timeText;
-        int color = Color.brighten(state.color, 0.6f);
+        int color = Color.brighten(state.color(), 0.6f);
 
 
         if (SkillTracker.getInstance().isDownTiming()) {
@@ -333,17 +333,18 @@ public class SkillXpDisplay implements HudElement {
         invalidateCache();
     }
 
-    @Override public int getHudX() { return HudConfig.getHudX(HUD_KEY, 300); }
-    @Override public int getHudY() { return HudConfig.getHudY(HUD_KEY, 100); }
-    @Override public void setHudPosition(int x, int y) { HudConfig.setHudX(HUD_KEY, x); HudConfig.setHudY(HUD_KEY, y); }
-    @Override public int getHudSize() { return HudConfig.getHudSize(HUD_KEY, 12); }
-    @Override public void setHudSize(int size) { HudConfig.setHudSize(HUD_KEY, size); }
-    @Override public int getHudColor() { return HudConfig.getHudColor(HUD_KEY, 0xFFCCFFB9); }
-    @Override public void setHudColor(int color) { HudConfig.setHudColor(HUD_KEY, color); }
-    @Override public boolean getHudOutline() { return HudConfig.getHudOutline(HUD_KEY, false); }
-    @Override public void setHudOutline(boolean outline) { HudConfig.setHudOutline(HUD_KEY, outline); }   
-    @Override public boolean getHudBg() { return HudConfig.getHudBg(HUD_KEY, false); }
-    @Override public void setHudBg(boolean bg) { HudConfig.setHudBg(HUD_KEY, bg); }
+    @Override public int getHudX() { return HudConfig.getHudX(key.getString(), 300); }
+    @Override public int getHudY() { return HudConfig.getHudY(key.getString(), 100); }
+    @Override public void setHudPosition(int x, int y) { HudConfig.setHudX(key.getString(), x); HudConfig.setHudY(key.getString(), y); }
+    @Override public int getHudSize() { return HudConfig.getHudSize(key.getString(), 12); }
+    @Override public void setHudSize(int size) { HudConfig.setHudSize(key.getString(), size); }
+    @Override public int getHudColor() { return HudConfig.getHudColor(key.getString(), 0xFFCCFFB9); }
+    @Override public void setHudColor(int color) { HudConfig.setHudColor(key.getString(), color); }
+    @Override public boolean getHudOutline() { return HudConfig.getHudOutline(key.getString(), false); }
+    @Override public void setHudOutline(boolean outline) { HudConfig.setHudOutline(key.getString(), outline); }   
+    @Override public boolean getHudBg() { return HudConfig.getHudBg(key.getString(), false); }
+    @Override public void setHudBg(boolean bg) { HudConfig.setHudBg(key.getString(), bg); }
     @Override public void setEditingMode(boolean editing) { this.editingMode = editing; }
-    @Override public String getDisplayName() { return "Skill XP Tracker"; }
+    @Override public String getDisplayName() { return HudUtils.toDisplayName(key); }
+    @Override public BooleanKey getKey() { return key; }
 }

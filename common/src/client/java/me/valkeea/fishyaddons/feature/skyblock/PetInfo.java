@@ -41,7 +41,6 @@ public class PetInfo {
         "You summoned your (.+) ?[!¡]?"
     );
 
-
     public static boolean handleChat(String s, Component msg) {
         if (!isOn || !GameMode.skyblock()) return false;
 
@@ -78,11 +77,11 @@ public class PetInfo {
     }
 
     @VCListener(
-        value = {BooleanKey.HUD_PET_ENABLED, BooleanKey.PET_INCLUDEXP, BooleanKey.PET_SHORT_XP},
+        value = {BooleanKey.HUD_PET_DISPLAY, BooleanKey.PET_INCLUDEXP, BooleanKey.PET_SHORT_XP},
         ints = IntKey.HUD_PETXP_COLOR
     ) 
     public static void init() {
-        isOn = Config.get(BooleanKey.HUD_PET_ENABLED);
+        isOn = Config.get(BooleanKey.HUD_PET_DISPLAY);
         color = Config.get(IntKey.HUD_PETXP_COLOR);
         shortXp = Config.get(BooleanKey.PET_SHORT_XP);
         ActivePet.forceUpdate();

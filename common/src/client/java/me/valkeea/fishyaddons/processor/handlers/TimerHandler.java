@@ -93,6 +93,6 @@ public class TimerHandler implements ChatHandler {
 
     @Override
     public boolean isEnabled() {
-        return Config.get(BooleanKey.HUD_EFFECTS_ENABLED);
+        return Config.get(BooleanKey.HUD_TEMPORARY_EFFECTS);
     }
 }

@@ -4,18 +4,21 @@ import java.util.HashMap;
 import java.util.Map;
 
 import me.valkeea.fishyaddons.compat.McApi;
+import me.valkeea.fishyaddons.event.EventGroup;
 import me.valkeea.fishyaddons.event.impl.FaEvents;
 import me.valkeea.fishyaddons.event.impl.ScreenCloseEvent;
 import me.valkeea.fishyaddons.event.impl.ScreenOpenEvent;
 import me.valkeea.fishyaddons.tool.RunDelayed;
+import me.valkeea.fishyaddons.vconfig.annotation.VCListener;
+import me.valkeea.fishyaddons.vconfig.annotation.VCModule;
 import me.valkeea.fishyaddons.vconfig.api.BooleanKey;
-import me.valkeea.fishyaddons.vconfig.api.Config;
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
+@VCModule
 public class EqDetector {  
     private EqDetector() {}  
 
@@ -24,6 +27,7 @@ public class EqDetector {
     private static final int ARMOR_ROWS = 4;
     private static final int STATUS_ROW = 4;
 
+    private static final EventGroup events = new EventGroup();
     private static final Map<Integer, ItemStack> lastSeenStacks = new HashMap<>();
 
     private static final String WD_SUFFIX = "Equipment Sets";
@@ -34,15 +38,21 @@ public class EqDetector {
     private static boolean isEqScreen = false;    
     private static int lastActiveColumn = -1;    
 
-    public static void init() {
-        FaEvents.SCREEN_OPEN.register(EqDetector::onScreen);
-        FaEvents.SCREEN_CLOSE.register(EqDetector::onScreenClosed);
+    @VCListener(BooleanKey.HUD_EQ_DISPLAY)
+    public static void refresh(boolean v) {
+        events.subscribe(v, () -> 
+            events.addAll(
+                () -> FaEvents.SCREEN_OPEN.register(EqDetector::onScreen),
+                () -> FaEvents.SCREEN_CLOSE.register(EqDetector::onScreenClosed)
+            )
+        );
     }
 
     public static void onScreen(ScreenOpenEvent e) {
         if (!(e.screen instanceof ContainerScreen container)) return;
+
         var title = e.titleString;
-        if (!Config.get(BooleanKey.EQ_DISPLAY) || !isEqScreen(title)) return;
+        if (!isEqScreen(title)) return;
         
         int screenType = determineType(title);
         if (screenType == -1) return;
@@ -76,15 +86,7 @@ public class EqDetector {
         }
     }
     
-    public static void triggerRescan() {
-        if (isEqScreen && currentEqScreen != null) {
-            scanForEq(currentEqScreen, determineType(currentEqScreen.getTitle().getString()), true);
-        }
-    }
-    
     private static void scanForEq(ContainerScreen screen, int type, boolean forceUpdate) {
-        if (!Config.get(BooleanKey.EQ_DISPLAY)) return;
-
         var handler = screen.getMenu();
         if (handler == null) return;
 

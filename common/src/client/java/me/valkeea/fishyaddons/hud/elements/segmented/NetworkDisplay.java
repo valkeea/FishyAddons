@@ -14,8 +14,7 @@ public class NetworkDisplay extends SegmentedTextElement {
     
     public NetworkDisplay() {
         super(
-            BooleanKey.HUD_METRICS_ENABLED,
-            "Network Display",
+            BooleanKey.HUD_NETWORK_METRICS,
             5, 5,
             12,
             0xFFDB8BF2,
@@ -49,7 +48,7 @@ public class NetworkDisplay extends SegmentedTextElement {
     
     private Pair[] buildContent(boolean showPing, boolean showTps, boolean showFps, int ping, int fps) {
         List<Pair> content = new ArrayList<>();
-        int labelColor = getCachedState().color;
+        int labelColor = getCachedState().color();
         int valueColor = Color.brighten(labelColor, 0.7f);
         
         if (showPing || isEditingMode()) {

@@ -100,8 +100,8 @@ public class RenderUtils {
     public static void frame(GuiGraphicsExtractor gge, int x, int y, int w, int h, int colorStart, int colorEnd) {
         gge.horizontalLine(x + 1, x + w - 2, y, colorStart);
         gge.horizontalLine(x + 1, x + w - 2, y + h, colorEnd);
-        gge.fillGradient(x, y, x + 1, y + h, colorStart, colorEnd);
-        gge.fillGradient(x + w - 1, y, x + w, y + h, colorStart, colorEnd);
+        gge.fillGradient(x, y, x + 1, y + h + 1, colorStart, colorEnd);
+        gge.fillGradient(x + w - 1, y, x + w, y + h + 1, colorStart, colorEnd);
         gge.fillGradient(x + 3, y + 3, x + w - 3, y + h - 3, colorStart, colorEnd);
     }
 

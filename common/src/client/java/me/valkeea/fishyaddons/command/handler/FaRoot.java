@@ -86,7 +86,7 @@ public final class FaRoot implements CommandHandler {
     }
     
     private static LiteralArgumentBuilder<FabricClientCommandSource> alertCommand() {
-        return CommandBuilderUtils.toggleCommand("alert", BooleanKey.CHAT_ALERTS, "Chat alerts")
+        return CommandBuilderUtils.toggleCommand("alert", BooleanKey.HUD_CHAT_ALERTS, "Chat alerts")
             .withGuiScreen(new me.valkeea.fishyaddons.ui.list.ChatAlerts())
             .build();
     }
@@ -107,7 +107,7 @@ public final class FaRoot implements CommandHandler {
     }
     
     private static LiteralArgumentBuilder<FabricClientCommandSource> pingCommand() {
-        return CommandBuilderUtils.toggleCommand("ping", BooleanKey.HUD_METRICS_ENABLED, "Network Display")
+        return CommandBuilderUtils.toggleCommand("ping", BooleanKey.HUD_NETWORK_METRICS, "Network Display")
             .withDefaultAction(() -> {
                 NetworkMetrics.send();
                 var msg = Component.literal(NetworkMetrics.getPing() + " §8ms");

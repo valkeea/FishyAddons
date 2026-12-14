@@ -21,7 +21,6 @@ public class MixinHeldItemRenderer {
 
     @ModifyVariable(method = "swingArm", at = @At("HEAD"), ordinal = 0, argsOnly = true)
     private float modifySwingProgressInSwingArm(float swingProgress) {
-        
         if (!HeldItems.isEnabled()) {
             return swingProgress;
         }
@@ -62,7 +61,7 @@ public class MixinHeldItemRenderer {
 
     // Equip animation  
     @ModifyArg(
-        method = "renderArmWithItem",
+        method = "submitArmWithItem",
         at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/renderer/ItemInHandRenderer;applyItemArmTransform(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/world/entity/HumanoidArm;F)V"),
         index = 2
@@ -77,7 +76,7 @@ public class MixinHeldItemRenderer {
     // Scale / rotation / position transforms
     @SuppressWarnings("squid:S107")    
     @Inject(
-        method = "renderArmWithItem",
+        method = "submitArmWithItem",
         at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/renderer/ItemInHandRenderer;renderItem(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemDisplayContext;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;I)V"),
         cancellable = true

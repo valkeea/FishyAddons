@@ -26,7 +26,7 @@ public abstract class MixinGuiGraphicsExtractor {
 
     @Inject(method = "containsPointInScissor", at = @At("HEAD"), cancellable = true)
     private void faScissorPoint(int x, int y, CallbackInfoReturnable<Boolean> cir) {
-        if (minecraft.screen instanceof AdjustedScreen) {
+        if (minecraft.gui.screen() instanceof AdjustedScreen) {
             var p = pose.transformPosition(new Vector2f((float)x, (float)y));
             cir.setReturnValue(scissorStack.containsPoint(Math.round(p.x), Math.round(p.y)));
         }

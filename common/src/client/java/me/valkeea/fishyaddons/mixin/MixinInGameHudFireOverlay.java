@@ -2,9 +2,9 @@ package me.valkeea.fishyaddons.mixin;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.ModifyArgs;
+import org.spongepowered.asm.mixin.injection.Constant;
+import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
-import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 
 import me.valkeea.fishyaddons.feature.visual.RenderTweaks;
 import me.valkeea.fishyaddons.util.SpriteUtil;
@@ -16,7 +16,7 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 public class MixinInGameHudFireOverlay {
 
     @ModifyVariable(
-        method = "renderFire(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;)V",
+        method = "submitFire(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;)V",
         at = @At("HEAD"),
         ordinal = 0
     )
@@ -30,25 +30,16 @@ public class MixinInGameHudFireOverlay {
         return originalSprite;
     }
 
-    @ModifyArgs(
-        method = "renderFire(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;)V",
-        at = @At(
-            value = "INVOKE",
-            target = "Lcom/mojang/blaze3d/vertex/VertexConsumer;setColor(FFFF)Lcom/mojang/blaze3d/vertex/VertexConsumer;"
-        )
+    @ModifyConstant(
+        method = "buildFireQuad(Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;Lcom/mojang/blaze3d/vertex/VertexConsumer;Lorg/joml/Matrix4f;)V",
+        constant = @Constant(intValue = -436207617)
     )
-    private static void addOverlayTint(Args args) {
+    private static int addOverlayTint(int originalColor) {
 
         int tint = RenderTweaks.tryColorFire();
         if (tint != 0) {
-
-            float newRed = ((tint >> 16) & 0xFF) / 255.0f;
-            float newGreen = ((tint >> 8) & 0xFF) / 255.0f;
-            float newBlue = (tint & 0xFF) / 255.0f;
-
-            args.set(0, newRed);
-            args.set(1, newGreen);
-            args.set(2, newBlue);
+            return (originalColor & 0xFF000000) | (tint & 0x00FFFFFF);
         }
+        return originalColor;
     }
 }

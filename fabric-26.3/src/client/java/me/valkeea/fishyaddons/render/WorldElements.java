@@ -23,8 +23,7 @@ public class WorldElements {
      PoseStack matrices, String text, double x, double y, double z, int color) {
 
         var mc = Minecraft.getInstance();
-        var textRenderer = mc.font;
-        if (textRenderer == null || text == null || text.isEmpty()) return;
+        if (mc.font == null || text == null || text.isEmpty()) return;
         
         Vec3 playerPos = mc.player.position();
         
@@ -44,33 +43,34 @@ public class WorldElements {
         matrices.rotate(rotation);
         matrices.scale(finalScale, -finalScale, finalScale);
 
+
         Component parsed = Enhancer.parseFormattedText(text);
         
         if ((color & 0xFF000000) == 0) color = color | 0xFF000000;
         
         var nodes = ctx.submitNodeCollector();
+        if (nodes != null) {
+            try {
 
-        try {
+                float width = Math.max(1.0f, (float) mc.font.width(parsed.getString()) / 2f);
+                nodes.submitText(
+                    matrices,
+                    -width,
+                    0.0f,
+                    parsed.getVisualOrderText(),
+                    false,
+                    Font.DisplayMode.SEE_THROUGH,
+                    0xF000F000,
+                    color,
+                    0x80000000,
+                    0
+                );
 
-            float width = textRenderer.width(parsed.getString());
-            
-            nodes.submitText(
-                matrices,
-                -width / 2f,
-                0.0f,
-                parsed.getVisualOrderText(),
-                false,
-                Font.DisplayMode.SEE_THROUGH,
-                0xF000F000,
-                color,
-                0x80000000,
-                0
-            );
-
-        } catch (Exception _) {
-            // Skip
+            } catch (Exception _) {
+                // Skip
+            }
         }
-
+        
         matrices.popPose();
     }
 

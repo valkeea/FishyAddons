@@ -38,10 +38,10 @@ public class FromText {
      */
     public static @Nullable Component findNodeWithColor(Component text, ChatFormatting targetColor) {
         Style style = text.getStyle();
-        var targetTextColor = targetColor.getColor();
+        var targetTextColor = TextColor.fromLegacyFormat(targetColor);
         var textColor = style.getColor();
-        if (textColor != null && targetTextColor != null 
-            && textColor.getValue() == targetTextColor) {
+        if (textColor != null && targetTextColor != null
+            && textColor.getValue() == targetTextColor.getValue()) {
             return text;
         }
         
@@ -118,7 +118,7 @@ public class FromText {
         }
 
         for (Component sibling : text.getSiblings()) {
-            var found = findCustomClickEvent(sibling);
+            ClickEvent.Custom found = findCustomClickEvent(sibling);
             if (found != null) {
                 return found;
             }

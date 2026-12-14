@@ -14,11 +14,9 @@ import net.minecraft.world.entity.Entity;
 public abstract class MixinEntityRenderer {
 
     @Inject(
-        method = "extractRenderState",
-        at = @At(value = "FIELD",
-        target = "Lnet/minecraft/client/renderer/entity/state/EntityRenderState;nameTag:Lnet/minecraft/network/chat/Component;",
-        opcode = org.objectweb.asm.Opcodes.PUTFIELD, shift = At.Shift.AFTER
-    ))
+        method = "extractNameTags",
+        at = @At("TAIL")
+    )
     private void rewriteLabelText(Entity entity, EntityRenderState state, float tickProgress, CallbackInfo ci) {
         if (state.nameTag != null && FaColors.shouldColor()) {
             state.nameTag = FaColors.first(state.nameTag);

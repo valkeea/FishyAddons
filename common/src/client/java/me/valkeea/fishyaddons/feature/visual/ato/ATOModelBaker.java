@@ -5,6 +5,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.UnaryOperator;
 
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.ModelBaker;
 import net.minecraft.client.resources.model.ResolvedModel;
 import net.minecraft.client.resources.model.sprite.Material;
@@ -24,7 +25,8 @@ final class ATOModelBaker implements ModelBaker {
 
     ATOModelBaker(ModelBaker delegate, UnaryOperator<Material> redirect) {
         this.delegate = delegate;
-        this.materials = new ATOMaterialBaker(delegate.materials(), redirect);
+        TextureAtlasSpriteHolder missing = new TextureAtlasSpriteHolder(delegate);
+        this.materials = new ATOMaterialBaker(delegate.materials(), missing.get(), redirect);
     }
 
     /** @return true if at least one material lookup was actually redirected to an override. */
@@ -56,5 +58,20 @@ final class ATOModelBaker implements ModelBaker {
     @SuppressWarnings("unchecked")
     public <T> T compute(SharedOperationKey<T> key) {
         return (T) operationCache.computeIfAbsent(key, k -> ((SharedOperationKey<Object>) k).compute(this));
+    }
+
+    /** Fetches a stand-in "missing" sprite from the real baker */
+    @SuppressWarnings("squid:S4449")
+    private static final class TextureAtlasSpriteHolder {
+        TextureAtlasSprite sprite;
+
+        TextureAtlasSpriteHolder(ModelBaker delegate) {
+            var missingMaterial = new Material(Identifier.withDefaultNamespace("missingno"));
+            this.sprite = delegate.materials().get(missingMaterial, null).sprite();
+        }
+
+        TextureAtlasSprite get() {
+            return sprite;
+        }
     }
 }

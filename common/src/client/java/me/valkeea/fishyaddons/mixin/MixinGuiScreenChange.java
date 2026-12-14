@@ -10,23 +10,22 @@ import me.valkeea.fishyaddons.event.impl.FaEvents;
 import me.valkeea.fishyaddons.event.impl.ScreenChangeEvent;
 import me.valkeea.fishyaddons.event.impl.ScreenCloseEvent;
 import me.valkeea.fishyaddons.event.impl.ScreenOpenEvent;
-import me.valkeea.fishyaddons.hud.core.ElementRegistry;
 import me.valkeea.fishyaddons.hud.core.ScreenRenderContext;
 import me.valkeea.fishyaddons.hud.ui.SearchHudElement;
-import me.valkeea.fishyaddons.vconfig.ui.manager.ScreenManager;
-import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 
-@Mixin(Minecraft.class)
-public class MixinMinecraftClientScreenChange {
+@Mixin(Gui.class)
+public class MixinGuiScreenChange {
     
     @Shadow
     public Screen screen;
     
     @Inject(method = "setScreen", at = @At("HEAD"))
-    private void onScreenChange(Screen newScreen, CallbackInfo ci) {
+    private void faSetScreen(Screen newScreen, CallbackInfo ci) {
+
         if (screen != newScreen) {
             var change = new ScreenChangeEvent(screen, newScreen);
             FaEvents.SCREEN_CHANGE.fire(change);
@@ -59,10 +58,4 @@ public class MixinMinecraftClientScreenChange {
             SearchHudElement.onScreenChange(relevantScreen);
         }        
     }
-
-    @Inject(method = "resizeGui", at = @At("RETURN"))
-    private void onResolutionChanged(CallbackInfo ci) {
-        ElementRegistry.clearAllCaches();
-        ScreenManager.refreshCurrentScreen();
-    }    
 }

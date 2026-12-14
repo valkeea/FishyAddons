@@ -10,10 +10,10 @@ import me.valkeea.fishyaddons.event.impl.FaEvents;
 import me.valkeea.fishyaddons.event.impl.HudRenderEvent;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.Hud;
 
-@Mixin(Gui.class)
+@Mixin(Hud.class)
 public class MixinInGameHud {
     @Shadow
     private Minecraft minecraft;
@@ -22,12 +22,12 @@ public class MixinInGameHud {
         method = "extractRenderState",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/Gui;extractTabList(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V",
+            target = "Lnet/minecraft/client/gui/Hud;extractTabList(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V",
             shift = At.Shift.BEFORE
         )
     )
-    private void onHudRender(GuiGraphicsExtractor gge, DeltaTracker tickCounter, CallbackInfo ci) {
-        var event = new HudRenderEvent(gge, tickCounter, minecraft, false);
+    private void onHudRender(GuiGraphicsExtractor gge, DeltaTracker dt, CallbackInfo ci) {
+        var event = new HudRenderEvent(gge, dt, minecraft, false);
         FaEvents.HUD_RENDER.fire(event);
     }
 }

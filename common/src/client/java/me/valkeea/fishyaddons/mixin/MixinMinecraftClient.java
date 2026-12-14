@@ -13,7 +13,7 @@ import net.minecraft.client.Minecraft;
 public class MixinMinecraftClient {
 
     @Inject(method = "resizeGui", at = @At("RETURN"))
-    private void onResolutionChanged(CallbackInfo ci) {
+    private void faResizeGui(CallbackInfo ci) {
         ElementRegistry.clearAllCaches();
         ScreenManager.refreshCurrentScreen();
     }    

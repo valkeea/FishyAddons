@@ -289,7 +289,7 @@ public class Enhancer {
         ChatFormatting formatting = formatMap[index];
         if (formatting == null) return currentStyle;
         
-        if (formatting.isColor()) {
+        if (index < 16) {
             return Style.EMPTY.withColor(formatting)
                 .withBold(currentStyle.isBold())
                 .withItalic(currentStyle.isItalic())

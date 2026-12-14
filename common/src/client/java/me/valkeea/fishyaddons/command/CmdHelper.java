@@ -69,7 +69,7 @@ public class CmdHelper {
         
         if (color != null) {
             var formatting = getFormattingFromTextColor(color);
-            if (formatting != null) code = formatting.getChar();
+            if (formatting != null) code = "0123456789abcdefklmnor".charAt(formatting.ordinal());
         }
 
         return code;
@@ -91,9 +91,8 @@ public class CmdHelper {
         
         int rgb = color.getValue() & 0xFFFFFFFF;
         for (var candidate : ChatFormatting.values()) {
-
-            var v = candidate.getColor();
-            if (v != null && (v & 0xFFFFFFFF) == rgb) {
+            var legacyColor = TextColor.fromLegacyFormat(candidate);
+            if (legacyColor != null && legacyColor.getValue() == rgb) {
                 return candidate;
             }
         }

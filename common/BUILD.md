@@ -14,5 +14,5 @@ This module (common) holds all base sources, which can be modified depending on 
    - Local sources (highest priority)
    - Filtered common sources (automatically included)
 
-#### fabric-26.1.2
+#### fabric-26.2
 Current reference version.

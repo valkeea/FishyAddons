@@ -55,7 +55,7 @@ public class FishyPresets {
             });
 
         } catch (Exception e) {
-            e.printStackTrace();
+            System.err.println("Failed to list preset suffixes: " + e.getMessage());
         }
 
         return result;
@@ -129,7 +129,7 @@ public class FishyPresets {
             String json = Files.readString(path);
             return GSON.fromJson(json, new TypeToken<Map<String, String>>(){}.getType());
         } catch (Exception e) {
-            e.printStackTrace();
+            System.err.println("Failed to load string preset: " + e.getMessage());
             return Map.of();
         }
     }
@@ -141,7 +141,7 @@ public class FishyPresets {
             String json = Files.readString(path);
             return GSON.fromJson(json, new TypeToken<Map<String, AlertConfig.AlertData>>(){}.getType());
         } catch (Exception e) {
-            e.printStackTrace();
+            System.err.println("Failed to load alert preset: " + e.getMessage());
             return Map.of();
         }
     }
@@ -154,7 +154,7 @@ public class FishyPresets {
                 Files.writeString(path, GSON.toJson(data));
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            System.err.println("Failed to save string preset: " + e.getMessage());
         }
     }
 
@@ -166,7 +166,7 @@ public class FishyPresets {
                 Files.writeString(path, GSON.toJson(data));
             }
         } catch (Exception e) {          
-            e.printStackTrace();
+            System.err.println("Failed to save alert preset: " + e.getMessage());
         }
     }
 
@@ -214,7 +214,7 @@ public class FishyPresets {
                 }
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            System.err.println("Failed to add JSON preset: " + e.getMessage());
         }
     }
 }

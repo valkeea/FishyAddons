@@ -435,7 +435,7 @@
     "Wizard": {"x": -6, "y": 202, "z": 65},
     "Jacob": {"x": 82, "y": 72, "z": -97},
     "Feast Chef Ted": {"x": 47, "y": 73, "z": -122},
-    "Feast Baker Scott": {"x": 77, "y": 72, "z": -84},
+    "Feast Baker Scott": {"x": 55, "y": 73, "z": -131},
     "Lumber Jack": {"x": -124, "y": 73, "z": -30},
     "Lumber Merchant": {"x": -126, "y": 73, "z": -43},
     "Carpenter": {"x": -138, "y": 74, "z": -42},
@@ -469,7 +469,8 @@
     "Minister": {"x": 6, "y": 79, "z": 19},
     "Me": {"x": 29, "y": 70, "z": 35},
     "Fisherwoman Enid": {"x": 41, "y": 70, "z": -24},
-    "Seymour": {"x": 29, "y": 66, "z": -40}
+    "Seymour": {"x": 29, "y": 66, "z": -40},
+    "Plumber Joe": {"x": 128, "y": 69, "z": -63}
   },
   "backwater_bayou": {
     "Junker Joel": {"x": 6, "y": 72, "z": 4},

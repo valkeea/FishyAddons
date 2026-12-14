@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 import me.valkeea.fishyaddons.api.skyblock.GameMode;
 import me.valkeea.fishyaddons.feature.skyblock.FishingHotspot;
@@ -99,10 +100,10 @@ public class NearbyEntities {
         double distance = player.distanceTo(stand);
         if (distance < 8.0) return true;
         
-        var cameraPos = mc.gameRenderer.getMainCamera().position();
+        var cameraPos = mc.gameRenderer.mainCamera().position();
 
-        float yaw = mc.gameRenderer.getMainCamera().yRot();
-        float pitch = mc.gameRenderer.getMainCamera().xRot();
+        float yaw = mc.gameRenderer.mainCamera().yRot();
+        float pitch = mc.gameRenderer.mainCamera().xRot();
         double yawRad = Math.toRadians(yaw);
         double pitchRad = Math.toRadians(pitch);
         
@@ -162,6 +163,8 @@ public class NearbyEntities {
         return labelText != null && !labelText.isEmpty();
     }
 
+    private static final Pattern OBFUSCATION_PATTERN = Pattern.compile(".*\\b([a-z])([A-Z]\\w*).*");
+
     /**
      * Cleans obfuscated characters from a string.
      * Detects patterns like "aCorrupted" and removes the leading 'a' and trailing 'a'.
@@ -172,9 +175,7 @@ public class NearbyEntities {
         var cached = obfuscation.get(text);
         if (cached != null) return cached;
 
-        var obfuscationPattern = java.util.regex.Pattern.compile(".*\\b([a-z])([A-Z]\\w*).*");
-        var matcher = obfuscationPattern.matcher(text);
-
+        var matcher = OBFUSCATION_PATTERN.matcher(text);
         String result = text;
         if (matcher.find()) {
             var obfuscatedChar = matcher.group(1);

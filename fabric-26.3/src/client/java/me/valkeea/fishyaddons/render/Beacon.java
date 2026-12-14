@@ -4,9 +4,9 @@ import java.util.Optional;
 
 import org.joml.Matrix4f;
 
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
@@ -41,10 +41,10 @@ public class Beacon {
 
     public static void renderBeacon(LevelRenderContext ctx, IBeaconData beacon) {
 
-        var client = Minecraft.getInstance();
-        if (client.player == null || client.level == null) return;
+        var mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null) return;
 
-        var camPos = client.gameRenderer.mainCamera().position();
+        var camPos = mc.gameRenderer.mainCamera().position();
         var matrices = ctx.poseStack();
 
         double x = beacon.getPos().getX();
@@ -60,7 +60,7 @@ public class Beacon {
         matrices.translate(-camPos.x, -camPos.y, -camPos.z);
 
         if (beacon.renderBeam()) {
-            boolean wouldObstructView = client.player.position().distanceTo(Vec3.atCenterOf(beacon.getPos())) < 5.0;
+            boolean wouldObstructView = mc.player.position().distanceTo(Vec3.atCenterOf(beacon.getPos())) < 5.0;
             if (!wouldObstructView) renderBeam(ctx, beacon, matrices);
         }
 
@@ -87,7 +87,7 @@ public class Beacon {
         matrices.popPose();
 
         matrices.pushPose();
-        matrices.translate(beacon.getPos().getX(), (float)beacon.getPos().getY() + 1, beacon.getPos().getZ());
+        matrices.translate((float)beacon.getPos().getX(), (float)beacon.getPos().getY() + 1, (float)beacon.getPos().getZ());
         BeaconRenderer.submitBeaconBeam(
             matrices,
             ctx.submitNodeCollector(),

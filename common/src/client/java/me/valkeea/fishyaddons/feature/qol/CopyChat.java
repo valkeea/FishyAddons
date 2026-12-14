@@ -27,7 +27,8 @@ public class CopyChat {
     }
 
     public static void tryCopyChat(Minecraft mc, double mouseX, double mouseY) {
-        if (!(mc.gui.getChat() instanceof ChatHudAccessor chat)) return;
+
+        if (!(mc.gui.hud.getChat() instanceof ChatHudAccessor chat)) return;
 
         int lineIdx = calcLineIndex(mc, chat, mouseX, mouseY);
 

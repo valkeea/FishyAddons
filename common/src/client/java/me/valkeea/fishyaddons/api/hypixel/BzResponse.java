@@ -43,7 +43,6 @@ public class BzResponse {
             
         } catch (Exception e) {
             System.err.println("Error parsing bazaar data: " + e.getMessage());
-            e.printStackTrace();
         }
         
         return result;

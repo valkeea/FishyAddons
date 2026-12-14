@@ -16,11 +16,11 @@ public class McApi {
     // -- Client --
 
     public static @Nullable Screen screen() {
-        return mc().screen;
+        return mc().gui.screen();
     }
-
+    
     public static void setScreen(@Nullable Screen screen) {
-        mc().setScreen(screen);
+        mc().gui.setScreen(screen);
     }
 
     public static boolean isScreen(Class<? extends Screen> screenClass) {
@@ -35,19 +35,19 @@ public class McApi {
     // -- Misc --
 
     public static Item getLimeDye() {
-        return Items.LIME_DYE;
+        return Items.DYE.lime();
     }
 
     public static Item getGrayDye() {
-        return Items.GRAY_DYE;
+        return Items.DYE.gray();
     }
 
     public static Item getPurpleShulker() {
-        return Items.PURPLE_SHULKER_BOX;
+        return Items.DYED_SHULKER_BOX.purple();
     }
 
     public static Item getGreenShulker() {
-        return Items.GREEN_SHULKER_BOX;
+        return Items.DYED_SHULKER_BOX.green();
     }
 
     private McApi() {}

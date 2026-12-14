@@ -1,8 +1,10 @@
 package me.valkeea.fishyaddons.render;
 
 import org.joml.Matrix4f;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+
 import me.valkeea.fishyaddons.util.text.Enhancer;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
@@ -21,8 +23,7 @@ public class WorldElements {
      PoseStack matrices, String text, double x, double y, double z, int color) {
 
         var mc = Minecraft.getInstance();
-        var textRenderer = mc.font;
-        if (textRenderer == null || text == null || text.isEmpty()) return;
+        if (mc.font == null || text == null || text.isEmpty()) return;
         
         Vec3 playerPos = mc.player.position();
         
@@ -35,7 +36,7 @@ public class WorldElements {
         float baseScale = 0.08f;
         float distanceScale = Math.max(1.0f, (float)(distance / 20.0f));
         float finalScale = baseScale * distanceScale;
-        var rotation = mc.gameRenderer.getMainCamera().rotation();
+        var rotation = mc.gameRenderer.mainCamera().rotation();
         
         matrices.pushPose();
         matrices.translate(x, y, z);
@@ -51,11 +52,10 @@ public class WorldElements {
         if (nodes != null) {
             try {
 
-                float width = textRenderer.width(parsed.getString());
-                
+                float width = Math.max(1.0f, (float) mc.font.width(parsed.getString()) / 2f);
                 nodes.submitText(
                     matrices,
-                    -width / 2f,
+                    -width,
                     0.0f,
                     parsed.getVisualOrderText(),
                     false,

@@ -56,7 +56,7 @@
 <h2>Skyblock Features </h2>
 
 <details>
-<summary><b> Trackers & Displays</b> (8)</summary>
+<summary><b> Trackers & Displays</b> (9)</summary>
 <ul>
 <li> Skill XP Tracker / Display <i>/fa skill</i></li>
 <li> General Profit Tracker / Display (WIP) <i>/fp</i></li>
@@ -64,6 +64,7 @@
 <li> Slayer XP Tracker <i>/fa slayer</i></li>
 <li> Diana Tracker (out of date)</li>
 <li> Pet Display</li>
+<li> Sack Value Display</li>
 <li> Equipment Display</li>
 <li> Mob health Display</li>
 </ul>
@@ -84,11 +85,12 @@
 </details>
 
 <details>
-<summary><b> Timers & Alerts</b> (3)</summary>
+<summary><b> Timers & Alerts</b> (4)</summary>
 <ul>
 <li> Century Cake Display (shows next expiring)</li>
 <li> Temporary Effects Display (Consumables)</li>
 <li> Foraging Beacon alarm and Display</li>
+<li> Cult of The Fallen Star warning, timer and command</li>
 </ul>
 </details>
 
@@ -130,11 +132,12 @@
 </details>
 
 <details>
-<summary><b>Items</b> (3)</summary>
+<summary><b>Items</b> (4)</summary>
 
 - UUID based item protection _/fg_ (Drop and GUI protection, configurable)
 - Slot locking and binding
 - Item AH/BZ price tooltip
+- Preview skulls (skins) on your player model
 
 </details>
 

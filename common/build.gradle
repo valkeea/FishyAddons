@@ -4,7 +4,7 @@ plugins {
 }
 
 def refVersion = project.minecraft_version
-def refModule = project(':fabric-26.1.2')
+def refModule = project(':fabric-26.2')
 def refProps = new Properties()
 
 evaluationDependsOn(refModule.path)

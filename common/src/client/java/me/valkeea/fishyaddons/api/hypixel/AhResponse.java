@@ -44,7 +44,6 @@ public class AhResponse {
             
         } catch (Exception e) {
             System.err.println("Error parsing auction data: " + e.getMessage());
-            e.printStackTrace();
         }
         
         return result;

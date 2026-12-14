@@ -18,7 +18,7 @@ public class ChatHandlerRegistry {
         processor.registerHandler(new TrackerHandler());
         processor.registerHandler(new HoverEventHandler());
         processor.registerHandler(new ClickEventHandler());
-        processor.registerHandler(new XpHandler());
+        processor.registerHandler(new OverlayHandler());
         processor.registerHandler(new CoordinateHandler());
         processor.registerHandler(new ChatFormatHandler());
         processor.registerHandler(new TimerHandler());

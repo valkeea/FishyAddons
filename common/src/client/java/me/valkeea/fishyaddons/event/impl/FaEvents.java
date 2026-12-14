@@ -31,6 +31,8 @@ public final class FaEvents {
     public static final ObservationChannel<MouseInputEvent> MOUSE_OBSERVE = new ObservationChannel<>();
     /** Observed container mouse clicks. */
     public static final ObservationChannel<HudClickEvent> HUD_CLICK = new ObservationChannel<>();
+    /** Observed essence gains. */
+    public static final ObservationChannel<EssenceGainEvent> ESSENCE_GAIN = new ObservationChannel<>();
 
     private FaEvents() {}
 }

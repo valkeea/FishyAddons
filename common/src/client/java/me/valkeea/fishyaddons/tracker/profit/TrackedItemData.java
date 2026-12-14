@@ -12,7 +12,9 @@ import org.jetbrains.annotations.NotNull;
 
 import me.valkeea.fishyaddons.api.hypixel.PriceServiceManager;
 import me.valkeea.fishyaddons.event.EventGroup;
+import me.valkeea.fishyaddons.event.impl.EssenceGainEvent;
 import me.valkeea.fishyaddons.event.impl.FaEvents;
+import me.valkeea.fishyaddons.hud.elements.interactive.ProfitDisplay;
 import me.valkeea.fishyaddons.tracker.monitoring.UptimeTracker;
 import me.valkeea.fishyaddons.tracker.profit.TrackerProfiles.TrackerData;
 import me.valkeea.fishyaddons.vconfig.annotation.VCListener;
@@ -24,7 +26,7 @@ import me.valkeea.fishyaddons.vconfig.api.StringKey;
 public final class TrackedItemData {
     private static final Map<String, Integer> itemCounts = new ConcurrentHashMap<>();
     private static final UptimeTracker uptime = new UptimeTracker(120, true);
-    private static final AtomicLong lastActivity = new AtomicLong(0);
+    private static final AtomicLong assertedAt = new AtomicLong(0); // Guard for active gameplay
     private static final EventGroup events = new EventGroup();
 
     private static Set<String> ignored = new HashSet<>();
@@ -32,13 +34,11 @@ public final class TrackedItemData {
 
     static void init(boolean v) {
         events.subscribe(v, () -> {
-            events.add(FaEvents.XP_GAIN.register(e -> {
-                if (!"Carpentry".equals(e.skill)) {
-                    if (uptime.isPaused()) DisplayData.setDirty();
-                    uptime.keepAlive();
-                    lastActivity.set(System.currentTimeMillis());
-                }
-            }));
+            events.addAll(
+                () -> FaEvents.ESSENCE_GAIN.register(TrackedItemData::addEssence),
+                () -> FaEvents.XP_GAIN.register(e -> {
+                    if (!"Carpentry".equals(e.skill)) assertActivity();
+                }));
         });
     }
 
@@ -60,14 +60,26 @@ public final class TrackedItemData {
         DisplayData.setDirty();
     }
 
+    private static void assertActivity() {
+        if (uptime.isPaused()) DisplayData.setDirty();
+        uptime.keepAlive();
+        assertedAt.set(System.currentTimeMillis());
+    }
+
     /** Requires recent activity within the last 5 seconds to accept inventory drops. */
     public static boolean acceptsInventory() {
-        return System.currentTimeMillis() - lastActivity.get() < 5000;
+        return System.currentTimeMillis() - assertedAt.get() < 5000;
     }
 
     /** Requires recent activity within the last 30 seconds to accept sack drops. */
     public static boolean acceptsSack() {
-        return System.currentTimeMillis() - lastActivity.get() < 30000;
+        return System.currentTimeMillis() - assertedAt.get() < 30000;
+    }
+
+    /** If the supplied inactivity has passed since the tracker went inactive */
+    public static boolean timePastAfk(int inactivityMs) {
+        return System.currentTimeMillis() - uptime.getLastActiveMs()
+            > (inactivityMs + uptime.getAfkThresholdMs());
     }
 
     public static boolean hasData() {
@@ -97,6 +109,12 @@ public final class TrackedItemData {
     public static void addCoins(double coinAmount) {
         sessionCoins += coinAmount;
         DisplayData.setDirty();
+    }
+
+    private static void addEssence(EssenceGainEvent e) {
+        var id = "essence " + e.type.toLowerCase();
+        addDrop(id, e.amount);
+        assertedAt.set(System.currentTimeMillis());
     }
 
     /** Get prices for all tracked items. */
@@ -157,16 +175,20 @@ public final class TrackedItemData {
         return itemCounts.getOrDefault(clean(id), 0);
     }
 
-    /** Remove a specific quantity of an item from the tracked data */
-    public static void removeItem(String name, int n) {
-        if (name == null || name.trim().isEmpty() || n <= 0) return;
+    /**
+     * Remove a specific quantity of an item from the tracked data
+     * @param id The tracker id of the item to remove
+     * @param n The quantity to remove
+     */
+    public static void removeItem(String id, int n) {
+        if (id == null || id.trim().isEmpty() || n <= 0) return;
         
-        String id = clean(name);
         itemCounts.merge(id, -n, Integer::sum);
-
         if (itemCounts.getOrDefault(id, 0) <= 0) {
             itemCounts.remove(id);
         }
+
+        TrackerProfiles.saveProfile();
         DisplayData.setDirty();
     }
 
@@ -198,6 +220,7 @@ public final class TrackedItemData {
         sessionCoins = 0.0;
         uptime.reset(true);
         StorageTraffic.clear();
+        ProfitDisplay.resetVisible();
     }
 
     static long getLastActive() { return uptime.getLastActiveMs();}

@@ -242,9 +242,9 @@ public class FishingHotspot {
             String hspCmd = "/fa coords redraw " + pos + " " + labelText;
             String hideCmd = "/fa coords hide " + pos;
 
-            var shareBtn = ChatButton.create(chatCmd, "Chat");
-            var redrawBtn = ChatButton.create(hspCmd, "Redraw");
-            var hideBtn = ChatButton.create(hideCmd, "Hide");
+            var shareBtn = ChatButton.create(chatCmd, "Chat", "§8Click to share in allchat");
+            var redrawBtn = ChatButton.create(hspCmd, "Redraw", "§8Click to redraw the waypoint");
+            var hideBtn = ChatButton.create(hideCmd, "Hide", "§8Click to hide the waypoint");
 
             FishyNotis.alert(label.copy().append(Component.literal(" " + coords + " ").withStyle(
                 style -> style.withColor(0xFF808080))).append(shareBtn).append(redrawBtn).append(hideBtn));

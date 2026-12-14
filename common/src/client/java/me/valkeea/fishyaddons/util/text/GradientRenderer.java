@@ -179,7 +179,7 @@ public class GradientRenderer {
     }
 
     /**
-     * Renders a custom gradient like "FF0000>0000FF" manually
+     * Returns a custom gradient like "FF0000>0000FF"
      */
     public static Component renderCustomGradient(String text, String gradientSpec, Style baseStyle) {
         if (text == null || text.isEmpty()) {
@@ -227,6 +227,35 @@ public class GradientRenderer {
             result.append(Component.literal(character).setStyle(charStyle));
         }
         
+        return result;
+    }
+
+    /**
+     * Returns a gradient from an integer array
+     * @param keyColors Array of key colors for the gradient, in the order they should appear
+     * @return Component with the supplied gradient
+     */
+    public static Component renderGradient(String text, int[] keyColors, Style baseStyle) {
+        if (text == null || text.isEmpty() || keyColors == null || keyColors.length == 0) {
+            return Component.literal("");
+        }
+        
+        int[] codePoints = text.codePoints().toArray();
+        if (codePoints.length == 1) {
+            return Component.literal(text).setStyle(baseStyle.withColor(TextColor.fromRgb(keyColors[0])));
+        }
+
+        MutableComponent result = Component.literal("");
+        int codePointLength = codePoints.length;
+
+        for (int i = 0; i < codePointLength; i++) {
+            float position = (float) i / (codePointLength - 1);
+            int interpolatedColor = interpolate(keyColors, position);
+            String character = new String(new int[]{codePoints[i]}, 0, 1);
+            Style charStyle = baseStyle.withColor(TextColor.fromRgb(interpolatedColor));
+            result.append(Component.literal(character).setStyle(charStyle));
+        }
+
         return result;
     }
     

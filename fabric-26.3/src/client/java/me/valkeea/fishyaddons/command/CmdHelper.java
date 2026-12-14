@@ -9,6 +9,7 @@ import me.valkeea.fishyaddons.util.FishyNotis;
 import me.valkeea.fishyaddons.util.JsonUtil;
 import me.valkeea.fishyaddons.util.text.ChatButton;
 import me.valkeea.fishyaddons.vconfig.config.impl.ItemConfig;
+import me.valkeea.fishyaddons.vconfig.ui.layout.Colors;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ChatScreen;
@@ -50,11 +51,14 @@ public class CmdHelper {
             + "\nUse /fg add while holding an item to add it to the protected list.");
 
         } else {
-            items.forEach(i -> FishyNotis.alert(
-                ChatButton.create("/fg remove " + i.getKey(), "§7🗑")
+            items.forEach(i -> {
+                var styled = JsonUtil.deserializeText(i.getValue());
+                FishyNotis.alert(
+                ChatButton.create("/fg remove " + i.getKey(),
+                "🗑", "§8Click to remove " + styled.getString(), Colors.DISABLED_GREY)
                 .append(Component.literal(" "))
-                .append(JsonUtil.deserializeText(i.getValue()))
-            ));
+                .append(styled)
+            );});
         }
     }
 

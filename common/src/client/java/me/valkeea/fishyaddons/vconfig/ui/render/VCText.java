@@ -2,6 +2,8 @@ package me.valkeea.fishyaddons.vconfig.ui.render;
 
 import org.jetbrains.annotations.Nullable;
 
+import me.valkeea.fishyaddons.tool.FishyMode;
+import me.valkeea.fishyaddons.util.text.Color;
 import me.valkeea.fishyaddons.util.text.GradientRenderer;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -43,16 +45,33 @@ public class VCText {
      * Main (header) gradient
      * @param input The string to apply the gradient to
      * @param style Optional existing text style to apply
-     * @return Text with gradient applied
+     * @return Component with gradient applied
      */
-    public static Component header(String input, @Nullable Style style) {
-        String gradientDef = "7FFFD4>40E0D0>E0FFFF";
-        Style appliedStyle = (style != null) ? style : Style.EMPTY;
-
+    public static Component header(String input, @Nullable Style s) {
         return GradientRenderer.renderCustomGradient(
             input,
-            gradientDef,
-            appliedStyle
+            "7FFFD4>40E0D0>E0FFFF",
+            (s != null) ? s : Style.EMPTY
+        );
+    }
+
+    /**
+     * Gradient of the currently selected theme
+     * @param input The string to apply the theme gradient to
+     * @param style Optional existing text style to apply
+     * @return Component with theme gradient applied
+     */
+    public static Component themeWave(String input, @Nullable Style s) {
+        int theme = Color.saturate(FishyMode.getThemeColor(), 1.0f);
+        int[] gradient = {
+            Color.createGradient(theme, 0.4f), theme,
+            Color.createGradient(theme, 1.0f), FishyMode.getCmdColor()
+        };
+
+        return GradientRenderer.renderGradient(
+            input,
+            gradient,
+            (s != null) ? s : Style.EMPTY
         );
     }
 

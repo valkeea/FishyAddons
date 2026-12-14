@@ -18,7 +18,6 @@ public class FishyNotis {
     private static final String FORMAT1 = "   [ ";
     private static final String FORMAT2 = " ] ";
     private static final String SPACE = "     ";
-    private static final String GUIDE_CMD = "/fa guide";
 
     private static void chat(Component message) {
         var mc = Minecraft.getInstance();
@@ -148,26 +147,22 @@ public class FishyNotis {
     }
 
     public static void helpNoti() {
-        int theme = FishyMode.getCmdColor();
-        chat(Component.literal("α Available Commands α").withStyle(style -> style.withColor(theme).withBold(true)));
-        chat(Component.literal("/fishyaddons opens the main config!").withStyle(ChatFormatting.AQUA));
-        chat(Component.literal("/fishyaddons = /fa, /fa guard = /fg").withStyle(ChatFormatting.AQUA));
-        chat(Component.literal("/fg clear | add | remove | list").withStyle(ChatFormatting.DARK_AQUA));
-        chat(Component.literal("/fa key | /fa cmd |/fa chat | /fg").withStyle(ChatFormatting.DARK_AQUA));
-        chat(Component.literal("/fa key | cmd | chat + on | off").withStyle(ChatFormatting.DARK_AQUA));
-        chat(Component.literal("/fa key | cmd | fg + add").withStyle(ChatFormatting.DARK_AQUA));
-        chat(Component.literal("/fa lava | camera + on | off").withStyle(ChatFormatting.DARK_AQUA));
-        chat(Component.literal("/fa ping | on | off").withStyle(ChatFormatting.DARK_AQUA));
-        chat(Component.literal("/fa coords <title>").withStyle(ChatFormatting.DARK_AQUA));
-        chat(Component.literal("/fa sc since | rng | <scname>").withStyle(ChatFormatting.DARK_AQUA));
-        chat(Component.literal("/fa diana | reset").withStyle(ChatFormatting.DARK_AQUA));
-        chat(Component.literal("/fa slayer | <type> | reset").withStyle(ChatFormatting.DARK_AQUA));
-        chat(Component.literal("/fa skill dt | reset").withStyle(ChatFormatting.DARK_AQUA));
-        chat(Component.literal("/fa hud").withStyle(ChatFormatting.DARK_AQUA));
-        chat(Component.literal(GUIDE_CMD).withStyle(ChatFormatting.DARK_AQUA));
-        chat(Component.literal("/fa help").withStyle(ChatFormatting.DARK_AQUA));
-        chat(Component.literal("/fp - Profit Tracker commands").withStyle(ChatFormatting.AQUA));
-        chat(Component.literal("/fwp - Waypoint Chain commands").withStyle(ChatFormatting.AQUA));        
+        chat(VCText.themeWave("\u03b1 Available Commands \u03b1", Style.EMPTY.withBold(true)));
+        chat(Component.literal("""
+        \n§f/fishyaddons = §b/fa
+        §b§l------------------------------------------
+        §8/fa §3ping   §8| + §3on | off
+        §8/fa §3coords §8| + §3<title>
+        §8/fa §3diana §8+ §3reset
+        §8/fa §3slayer §8+ §3<type> | reset
+        §8/fa §bskill §8+ §3dt | reset
+        §8/fa §bsc §8+ §3since | rng | <scname>
+        §8/fa §bhud §8| §bstarcult §8| §bguide §8| §bhelp
+        §8/fa §bkey §8| §bcmd §8| §bchat §8| §balert §8| §blava §8| §bcamera §8+ §3on | off        
+        §b§l------------------------------------------
+        §8/fa guard - §b/fg §fclear | add | remove | list
+        §8/fa profit - §b/fp §8- §fProfit Tracker commands
+        §8/fa waypoint - §b/fwp §8- §fWaypoint Chain commands"""));
     }
 
     public static void guideNoti2() {
@@ -244,52 +239,51 @@ public class FishyNotis {
     }
 
     public static void guideNoti() {
-        int theme = FishyMode.getCmdColor();
-        chat(Component.literal("α Welcome to FishyAddons! α").withStyle(style -> style.withColor(theme).withBold(true)));
-        chat(Component.literal(" - ").withStyle(ChatFormatting.DARK_AQUA)
-                .append(Component.literal(" Main config opens with /fa (Keybind in vanilla settings)").withStyle(ChatFormatting.GRAY)));
-        Component guide = Component.literal(FORMAT1).withStyle(ChatFormatting.DARK_AQUA)
-                .append(Component.literal(GUIDE_CMD).withStyle(ChatFormatting.AQUA))
-                .append(Component.literal(FORMAT2).withStyle(ChatFormatting.DARK_AQUA))
-                .append(Component.literal("Show a detailed guide to commands.").withStyle(ChatFormatting.WHITE))
-                .withStyle(style -> style.withClickEvent(new net.minecraft.network.chat.ClickEvent.RunCommand(GUIDE_CMD)));
-        chat(guide);
-        chat(Component.literal(" - ").withStyle(ChatFormatting.DARK_AQUA)
-                .append(Component.literal(" You can also use /fa help for a simple list of available commands").withStyle(ChatFormatting.GRAY)));
-        chat(Component.literal(" I hope you enjoy using FishyAddons! ").withStyle(ChatFormatting.DARK_AQUA));
+        chat(VCText.themeWave("\u03b1 Welcome to FishyAddons! \u03b1\n", Style.EMPTY.withBold(true)));
+        chat(Component.literal(" §3- §7Main config opens with §b/fa §7(Keybind in vanilla settings)"));
+        chat(ChatButton.create("/fa guide", "§b/fa guide", "§8Click to show the guide")
+                .append(Component.literal(" §fShow a detailed guide to commands.")));
+        chat(ChatButton.create("/fa help", "§b/fa help", "Click to show the list")
+                .append(Component.literal(" §fShow a simple list of commands.")));                
+        chat(Component.literal("\n§3I hope you enjoy using FishyAddons! "));
     }
 
     public static void fp() {
-        int theme = FishyMode.getCmdColor();
-        chat(Component.literal("α Profit Tracker Commands α").withStyle(style -> style.withColor(theme).withBold(true)));
-        chat(Component.literal("§3/fa profit = /fp"));
-        chat(Component.literal("§3/fp toggle §8- §7Enable/disable tracking"));
-        chat(Component.literal("§3/fp clear §8- §7Clear current data"));
-        chat(Component.literal("§3/fp refresh §8- §7Manually refresh cached prices"));
-        chat(Component.literal("§3/fp stats §8- §7Show session/profile stats"));
-        chat(Component.literal("§3/fp price <amount> <item> §8- §7Check a price"));
-        chat(Component.literal("§3/fp profile §8- §7Show current/all profiles"));
-        chat(Component.literal("§3/fp profile <name> §8- §7Create or switch to a profile"));
-        chat(Component.literal("§3/fp profile rename <oldName> <newName> §8- §7Rename a profile"));
-        chat(Component.literal("§3/fp ignored §8- §7Show ignored items (clickable to restore)"));
-        chat(Component.literal("§3/fp restore <item | all> §8- §7Restore ignored item(s)"));
-        themed("While active, the tracker will have HUD buttons in inventory screens.");
-        themed("Profile data will save automatically on swap/disconnect!");
+        chat(VCText.themeWave("\u03b1 Profit Tracker Commands \u03b1", Style.EMPTY.withBold(true)));
+        chat(Component.literal("""
+        \n§f/fa profit = §b/fp
+        §8§l------------------------------------------
+        §8/fp §3toggle    §8| §7Enable/disable tracking 
+        §8/fp §3clear     §8| §7Clear current data
+        §8/fp §3refresh §8| §7Manually refresh cached prices
+        §8/fp §3stats     §8| §7Show session/profile stats
+        \n§8/fp §3profile §8| §7Show current/all profiles
+        §8/fp §3profile §b<name> §8| §7Create or switch to a profile
+        §8/fp §3profile rename §b<old> <new> §8| §7Rename profile
+        §8/fp §3restore §b<item | all> §8| §7Restore ignored items
+        §8/fp §3ignored §8| §7Show ignored items
+        \n§8/fp §3price §b<amount> <item>          §8| §7Check a price
+        §8/fp §3type §b<insta_sell | sell_offer> §8| §7Set price type
+        §8§l------------------------------------------"""
+        ));
+        themed("§8| §rProfile data will save automatically on swap/disconnect.");
     }
 
     public static void fwp() {
-        int theme = FishyMode.getCmdColor();
-        chat(Component.literal("α Waypoint Chain Commands α").withStyle(style -> style.withColor(theme).withBold(true)));
-        FishyNotis.alert(Component.literal("§3/fwp <chain> <order> §8- §7Add waypoint at current location"));
-        FishyNotis.alert(Component.literal("§3/fwp list §8- §7List all waypoint chains"));
-        FishyNotis.alert(Component.literal("§3/fwp info <chain> §8- §7Show detailed chain information"));
-        FishyNotis.alert(Component.literal("§3/fwp color <chain> §8- §7Customize chain color"));
-        FishyNotis.alert(Component.literal("§3/fwp rename <chain> <newName> §8- §7Rename a waypoint chain"));
-        FishyNotis.alert(Component.literal("§3/fwp next §8- §7Add a waypoint to the previously modified chain"));
-        FishyNotis.alert(Component.literal("§3/fwp set <chain> §8- §7Manually set the last modified chain"));
-        FishyNotis.alert(Component.literal("§3/fwp toggle <chain> §8- §7Toggle chain visibility"));
-        FishyNotis.alert(Component.literal("§3/fwp clear <chain> §8- §7Remove entire chain"));
-        FishyNotis.alert(Component.literal("§3/fwp remove <chain> <order> §8- §7Remove specific waypoint"));
-        FishyNotis.alert(Component.literal("§3/fwp reset <chain> §8- §7Reset completion status"));
+        chat(VCText.themeWave("\u03b1 Waypoint Chain Commands \u03b1", Style.EMPTY.withBold(true)));
+        chat(Component.literal("""
+        \n§b§l------------------------------------------
+        §8/fwp §3list             §8| §7List all waypoint chains
+        §8/fwp §3info <chain> §8| §7Chain information
+        \n§8/fwp §3toggle <chain> §8| §7Toggle chain visibility
+        §8/fwp §3clear <chain>  §8| §7Remove entire chain
+        §8/fwp §3reset <chain>  §8| §7Reset completion status
+        §8/fwp §3set <chain>     §8| §7Set the last modified chain
+        \n§8/fwp §3<chain> <order> §8| §7Add waypoint here
+        §8/fwp §3addnext            §8| §7Add to previously modified chain
+        \n§8/fwp §3color <chain>                 §8| §7Set chain color
+        §8/fwp §3rename <chain> <newName> §8| §7Rename a chain
+        §8/fwp §3remove <chain> <order>    §8| §7Remove specific waypoint
+        §b§l------------------------------------------"""));
     }
 }

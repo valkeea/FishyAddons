@@ -198,6 +198,12 @@ final class ChatChannel {
             Pattern.CASE_INSENSITIVE), "loot share!", DropType.SHARD, 1, 2
         ));
 
+        // Pattern 5c: "LOOT SHARE! You received <Amountx|a|an> <shardName Shard> for assisting\r\n" + //
+        DROP_PATTERNS.add(new DropPattern(
+            Pattern.compile("loot share!\\s+you received (?:(\\d+)x?\\s+|an?\\s+)(.+?)\\s*shards? for assisting\\s+.+!", Pattern.CASE_INSENSITIVE),
+            "loot share!", DropType.SHARD, 1, 2
+        ));
+
         // Pattern 6: "You have been given a <shardName>!
         DROP_PATTERNS.add(new DropPattern(
             Pattern.compile("you have been given an?\\s+(.+?)!", Pattern.CASE_INSENSITIVE),

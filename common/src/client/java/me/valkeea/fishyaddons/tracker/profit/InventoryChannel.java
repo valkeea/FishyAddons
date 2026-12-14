@@ -215,7 +215,7 @@ public final class InventoryChannel {
         var styledDrop = key.styled().getString().toLowerCase();
         for (var iterator = seen.iterator(); iterator.hasNext();) {
             PendingMessage pm = iterator.next();
-            if (pm.dropName.contains(styledDrop)) {
+            if (pm.dropName.contains(styledDrop) || ProfitUtil.toRoman(pm.dropName()).contains(styledDrop)) {
                 iterator.remove();
                 return false;
             }

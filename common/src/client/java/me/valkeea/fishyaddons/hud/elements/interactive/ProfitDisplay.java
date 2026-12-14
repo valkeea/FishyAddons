@@ -1,32 +1,27 @@
 package me.valkeea.fishyaddons.hud.elements.interactive;
 
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
-import java.util.stream.IntStream;
 
 import me.valkeea.fishyaddons.compat.McApi;
+import me.valkeea.fishyaddons.event.EventGroup;
 import me.valkeea.fishyaddons.event.EventPriority;
 import me.valkeea.fishyaddons.event.impl.FaEvents;
 import me.valkeea.fishyaddons.hud.base.InteractiveHudElement;
+import me.valkeea.fishyaddons.hud.core.ElementRegistry;
 import me.valkeea.fishyaddons.hud.core.HudButtonManager;
 import me.valkeea.fishyaddons.hud.core.HudElementState;
-import me.valkeea.fishyaddons.hud.core.HudUtils;
-import me.valkeea.fishyaddons.tracker.PriceUtil;
-import me.valkeea.fishyaddons.tracker.profit.HudDisplayCache;
-import me.valkeea.fishyaddons.tracker.profit.HudDisplayCache.CachedHudData;
+import me.valkeea.fishyaddons.tracker.profit.DisplayData;
 import me.valkeea.fishyaddons.tracker.profit.ProfitTracker;
+import me.valkeea.fishyaddons.tracker.profit.ProfitUtil;
 import me.valkeea.fishyaddons.tracker.profit.TrackedItemData;
 import me.valkeea.fishyaddons.tracker.profit.TrackerProfiles;
 import me.valkeea.fishyaddons.util.FishyNotis;
-import me.valkeea.fishyaddons.util.text.Color;
+import me.valkeea.fishyaddons.util.text.ChatButton;
+import me.valkeea.fishyaddons.vconfig.annotation.VCListener;
 import me.valkeea.fishyaddons.vconfig.api.BooleanKey;
-import me.valkeea.fishyaddons.vconfig.api.Config;
 import me.valkeea.fishyaddons.vconfig.api.DoubleKey;
 import me.valkeea.fishyaddons.vconfig.api.IntKey;
-import me.valkeea.fishyaddons.vconfig.api.StringKey;
 import me.valkeea.fishyaddons.vconfig.ui.widget.dropdown.VCToggleMenu;
 import me.valkeea.fishyaddons.vconfig.ui.widget.dropdown.item.ToggleMenuItem;
 import net.minecraft.client.Minecraft;
@@ -35,38 +30,49 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 public class ProfitDisplay extends InteractiveHudElement {
-
-    private static ProfitDisplay instance = null;
-    private VCToggleMenu profileMenu;
+    private static ProfitDisplay display = null;    
+    private static final EventGroup events = new EventGroup();
+    private final List<Component> visible = new ArrayList<>();
+    private VCToggleMenu profileMenu; 
+    private boolean changed;
+    private int dropCount;
 
     // --- Setup ---
 
     private ProfitDisplay() {
-        super(
-            BooleanKey.HUD_PROFIT_ENABLED,
-            "Profit Tracker",
-            20,
-            40,
-            12,
-            0xFF29E7FF,
-            false,
-            true
+        super(BooleanKey.HUD_PROFIT_TRACKER,
+            20, 40, 12, 0xFF29E7FF,
+            false, true
         );
         createMenu();
-        registerEvents();
     }
 
-    public static ProfitDisplay getInstance() {
-        if (instance == null) {
-            instance = new ProfitDisplay();
+    @VCListener(BooleanKey.HUD_PROFIT_TRACKER)
+    public static void register(boolean v) {
+        if (v && display == null) {
+            display = new ProfitDisplay();
+            ElementRegistry.register(display);
+        } else if (!v && display != null) {
+            ElementRegistry.unregister(display);
+            display = null;
         }
-        return instance;
+
+        events.subscribe(v, () -> events.addAll(
+            () -> FaEvents.HUD_CLICK.register(e -> {
+                if (display.mouseClicked(e.click) || display.handleMouseClick(e.click)) {
+                    e.setConsumed(true);
+                }}),
+            () -> FaEvents.MOUSE_SCROLL.register(e -> {
+                if (display.handleMouseScroll(e.mouseX, e.mouseY, e.vertical)) {
+                    e.setConsumed(true);
+                }}, EventPriority.LOW)
+            )
+        );
     }
-    
+
+    @VCListener(doubles = DoubleKey.FILTER_MIN_VALUE)
     public static void refreshDisplay() {
-        if (instance != null) {
-            HudDisplayCache.getInstance().invalidateCache();
-        }
+        if (display != null) DisplayData.setDirty();
     }
 
     public void createMenu() {
@@ -80,10 +86,10 @@ public class ProfitDisplay extends InteractiveHudElement {
     }
 
     private List<ToggleMenuItem> getProfileMenuItems() {
-        List<ToggleMenuItem> items = new ArrayList<>();
+        var items = new ArrayList<ToggleMenuItem>();
         
-        var profiles = TrackerProfiles.getAvailableProfiles();
-        var activeProfile = TrackerProfiles.getCurrentProfile();
+        var profiles = TrackerProfiles.getAvailable();
+        var activeProfile = TrackerProfiles.getCurrentLoaded();
         
         for (String profileName : profiles) {
             items.add(new ToggleMenuItem() {
@@ -105,27 +111,11 @@ public class ProfitDisplay extends InteractiveHudElement {
                 @Override
                 public void toggle() {
                     TrackerProfiles.setCurrentProfile(profileName);
-                    refreshDisplay();
                 }
             });
         }
         
         return items;
-    }    
-
-    public void registerEvents() {
-
-        FaEvents.HUD_CLICK.register(e -> {
-            if (mouseClicked(e.click) || instance.handleMouseClick(e.click)) {
-                e.setConsumed(true);
-            }
-        });
-
-        FaEvents.MOUSE_SCROLL.register(e -> {
-            if (handleMouseScroll(e.mouseX, e.mouseY, e.vertical)) {
-                e.setConsumed(true);
-            }
-        }, EventPriority.LOW);
     }
     
     @Override
@@ -135,132 +125,60 @@ public class ProfitDisplay extends InteractiveHudElement {
     
     @Override
     protected int getTotalLineCount() {
-        return HudDisplayCache.getInstance().getSize();
+        return dropCount;
+    }
+
+    @Override
+    protected void saveMaxVisibleLines() {
+        super.saveMaxVisibleLines();
+        changed = true;
     }
 
     // --- Display Data ---
 
-    private static class ItemValueData {
-        final String itemName;
-        final int quantity;
-        final double totalValue;
-        
-        ItemValueData(String itemName, int quantity, double totalValue) {
-            this.itemName = itemName;
-            this.quantity = quantity;
-            this.totalValue = totalValue;
-        }
-    }       
+    public int getMaxVisibleLines() {
+        return maxVisibleLines;
+    }
+
+    public static void resetVisible() {
+        if (display != null) display.resetVisibleLineIdx();
+    }
 
     @Override
     protected List<Component> getDisplayLines(HudElementState state) {
-       var data = HudDisplayCache.getInstance().getDisplayData();
-       if (data.isEmpty()) return placeHolderLines();
-       else return getDisplayLines(data, state.color);
-    }
+        if (isEditingMode()) return DisplayData.getPlaceholder();
 
-    private List<Component> getDisplayLines(CachedHudData displayData, int color) {
-
-        List<Component> lines = new ArrayList<>();
-
-        var currentProfile = TrackerProfiles.getCurrentProfile();
-        var profileSuffix = "default".equals(currentProfile) ? "" : " (" + currentProfile + ")";
-
-        int titleColor = Color.saturate(color, 0.9f);
-
-        lines.add(Component.literal("Profit Tracker").withStyle(style -> style.withColor(titleColor))
-            .append(Component.literal(displayData.timeString + profileSuffix)));
-
-        var allItems = getSortedItemValues(displayData);
-
-        if (allItems.isEmpty()) return List.of();
-
-        IntStream.range(visibleLineIdx - 1, Math.min(visibleLineIdx - 1 + maxVisibleLines, allItems.size()))
-            .forEach(i -> lines.add(getItemLine(allItems.get(i), color)));
-
-        lines.add(
-            Component.literal(("Items: ")).withStyle(style -> style.withColor(titleColor))
-                .append(Component.literal(String.valueOf(displayData.totalItems))
-                .withStyle(style -> style.withColor(Color.brighten(color, 0.6f)))));
-
-        if (displayData.totalValue > 0) {
-            lines.add(Component.literal("Value: ").withStyle(style -> style.withColor(titleColor))
-                .append(Component.literal(HudUtils.formatCoins(displayData.totalValue))
-                .withStyle(style -> style.withColor(Color.brighten(color, 0.6f)))));
+        if (changed || DisplayData.dirty()) {
+            var newdata = DisplayData.get(state);
+            visible.clear();
+            if (newdata.size() > 0) {
+                dropCount = newdata.size();
+                var title = DisplayData.titleLine(state);
+                var total = DisplayData.totalLine(state);
+                visible.addAll(combined(newdata, title, total));
+            }
         }
 
-        return lines;
+        changed = false;
+        return visible;
     }
 
-    private List<ItemValueData> getSortedItemValues(CachedHudData displayData) {
+    private List<Component> combined(List<Component> newdata, Component title, Component total) {
+        if (title == null || total == null || newdata.isEmpty()) return List.of();
+        var result = new ArrayList<Component>();
 
-        List<ItemValueData> itemsWithValue = new ArrayList<>();
-        List<ItemValueData> itemsWithoutValue = new ArrayList<>();
-
-        Set<String> excludedItems = getExcludedItems();
-
-        boolean useMinValueFilter = Config.get(BooleanKey.VALUE_FILTER);
-        double minItemValue = Config.get(DoubleKey.FILTER_MIN_VALUE);
-
-        displayData.items.entrySet().forEach(entry -> {
-            String itemName = entry.getKey();
-            int quantity = entry.getValue();
-            double unitPrice = displayData.itemValues.getOrDefault(itemName, 0.0);
-            double totalValue = unitPrice * quantity;
-            
-            if (excludedItems.contains(itemName)) return;
-            if (useMinValueFilter && unitPrice > 0 && unitPrice < minItemValue) return;
-
-            var data = new ItemValueData(itemName, quantity, totalValue);
-
-            if (totalValue > 0) itemsWithValue.add(data);
-            else itemsWithoutValue.add(data);
-        });
-
-        itemsWithValue.sort((a, b) -> Double.compare(b.totalValue, a.totalValue));
-        itemsWithoutValue.sort((a, b) -> Integer.compare(b.quantity, a.quantity));
-
-        List<ItemValueData> allItems = new ArrayList<>();
-
-        allItems.addAll(itemsWithValue);
-        allItems.addAll(itemsWithoutValue);
-        return allItems;
-    }    
-
-    private Component getItemLine(ItemValueData data, int color) {
-
-        var itemName = enhance(data.itemName);
-        int quantity = data.quantity;
-        var lineText = Component.literal(String.format("+%d ", quantity))
-            .withStyle(style -> style.withColor(Color.desaturateAndDarken(color, 0.3f)))
-            .append(Component.literal(itemName).withStyle(style -> style.withColor(Color.desaturate(color, 0.8f))));
-
-        if (ProfitTracker.pricePerItem() && data.totalValue > 0) {
-            lineText.append(Component.literal(" §7("))
-                .append(Component.literal(HudUtils.formatCoins(data.totalValue)).withStyle(style -> style.withColor(Color.brighten(color, 0.6f))))
-                .append("§7)");
-        }
-
-        return lineText;
-    }
-
-    public Set<String> getExcludedItemsForDisplay() {
-        return getExcludedItems();
-    }
-
-    private Set<String> getExcludedItems() {
-        var excludedStr = Config.get(StringKey.EXCLUDED_ITEMS);
-        if (excludedStr.isEmpty()) {
-            return new HashSet<>();
-        }
-        return new HashSet<>(Arrays.asList(excludedStr.split(",")));
+        result.add(title);
+        int startIdx = Math.max(0, Math.min(visibleLineIdx - 1, newdata.size() - 1));
+        result.addAll(newdata.subList(startIdx, Math.min(startIdx + maxVisibleLines, newdata.size())));
+        result.add(total);
+        return result;
     }
 
     // --- Rendering ---
 
     @Override
     public boolean shouldRender() {
-        return isEditingMode() || ProfitTracker.isEnabled() && !HudDisplayCache.getInstance().getDisplayData().isEmpty();
+        return TrackedItemData.hasData() && ProfitTracker.hud() && !TrackedItemData.timePastAfk(60000);
     }
 
     @Override
@@ -269,14 +187,14 @@ public class ProfitDisplay extends InteractiveHudElement {
         var screen = McApi.screen();
         if (!isEditingMode() && isInventoryOpen(mc)) {
         
-            float scale = state.size / 12.0F;
-            int hudX = state.x;
-            int hudY = state.y;
+            float scale = state.size() / 12.0F;
+            int hudX = state.x();
+            int hudY = state.y();
             
             if (profileMenu.isVisible() && screen != null) {
                 int buttonWidth = (int)(45 * scale);
                 int buttonSpacing = (int)(2 * scale);
-                int profileButtonX = hudX + 4 * (buttonWidth + buttonSpacing);
+                int profileButtonX = hudX + 3 * (buttonWidth + buttonSpacing);
                 int menuX = profileButtonX;
                 int menuY = hudY;
                 profileMenu.setPosition(menuX, menuY, window.getGuiScaledHeight());
@@ -286,7 +204,7 @@ public class ProfitDisplay extends InteractiveHudElement {
         } else if (screen != null && profileMenu.isVisible()) {
             profileMenu.setVisible(false);
         }
-    }
+    } 
 
     @Override
     public boolean isHovered(double mouseX, double mouseY) {
@@ -299,18 +217,19 @@ public class ProfitDisplay extends InteractiveHudElement {
     private boolean handleMouseScroll(double mouseX, double mouseY, double scrollAmount) {
         if (handleMenuScroll(mouseX, mouseY, scrollAmount)) return true;
         if (isInventoryOpen(Minecraft.getInstance()) && shouldRender()) {
-            return handleLineScroll(mouseX, mouseY, scrollAmount);
+            boolean scrolled = handleLineScroll(mouseX, mouseY, scrollAmount);
+            if (scrolled) changed = true;
+            return scrolled;
         }
         return false;
-    }    
+    }
 
     @Override
     protected void setupButtons(HudButtonManager manager, HudElementState state) {
         manager.addButton("Refresh", btn ->  handleButtonClick(0));
         manager.addButton("Save", btn -> handleButtonClick(1));
         manager.addButton("Delete", btn -> handleButtonClick(2));
-        manager.addButton("Sack", btn -> handleButtonClick(3));
-        manager.addButton("Profile", btn -> handleButtonClick(4));
+        manager.addButton("Profile", btn -> handleButtonClick(3));
     }
 
     @Override
@@ -322,11 +241,9 @@ public class ProfitDisplay extends InteractiveHudElement {
     protected List<Component> getLineTooltip(int lineIndex, Component line) {
         if (isLineClickable(lineIndex, line) && line.getString().startsWith("+")) {
             return List.of(
-                Component.literal("[Click to hide from tracking]"),
-                Component.literal("§7Item value will still be counted towards total profit."),
+                Component.literal("[Click to permanently ignore item]"),
                 Component.literal("§7Use §3/fp ignored §7to view or restore ignored items.")
-            );
-            }
+            );}
         return List.of();
     }
 
@@ -353,17 +270,17 @@ public class ProfitDisplay extends InteractiveHudElement {
         var itemName = name.substring(nameStart, nameEnd);
         if (itemName.isEmpty()) return;
 
-        var displayName = enhance(itemName);
-        addExcludedItem(itemName.toLowerCase());
-        FishyNotis.send(Component.literal("§bHiding item from tracker: §b" + displayName
-        + " §b[§3/fp restore§b]"));
+        ProfitUtil.ignoreItem(itemName);
+        FishyNotis.send(Component.literal("§7Ignoring item permanently: §8" + itemName)
+            .append(ChatButton.create("/fp ignored", "View / Restore")));
     }
 
     private boolean mouseClicked(MouseButtonEvent click) {
         var mc = Minecraft.getInstance();
-        if (!isInventoryOpen(mc) || !shouldRender()) return false;
+        var state = getCachedState();
+        if (!isInventoryOpen(mc) || !shouldRender() || visible.isEmpty()) return false;
 
-        float scale = getCachedState().size / 12.0F;
+        float scale = state.size() / 12.0F;
         if (profileMenu.isVisible() && profileMenu.mouseClicked(click, false, scale)) {
             return true;
         } else if (profileMenu.isVisible()) {
@@ -373,119 +290,28 @@ public class ProfitDisplay extends InteractiveHudElement {
         return false;
     }
     
-    private void handleButtonClick(int buttonIndex) {
-        boolean changed = false;
-        switch (buttonIndex) {
+    private void handleButtonClick(int idx) {
+        boolean needsRefresh = switch (idx) {
             case 0:
-                FishyNotis.notice("§bRefreshing cache...");
-                PriceUtil.refreshPrices();
-                changed = true;
-                break;
-            case 1:
-                ProfitTracker.save();
-                break;
-            case 2:
-                String profileName = TrackerProfiles.getCurrentProfile();
-                if ("default".equals(profileName)) {
-                    TrackedItemData.clearAll();
-                    changed = true;
-                } else if (TrackerProfiles.deleteProfile(profileName)) {
-                    ProfitTracker.onDelete(profileName);
-                    changed = true;
-                } else {
-                    FishyNotis.notice("§7No file to delete");
-                }
-                if (changed) this.visibleLineIdx = 1;
-                break;
-            case 3:
-                boolean state = Config.get(BooleanKey.TRACK_SACK);
-                Config.set(BooleanKey.TRACK_SACK, !state);
-                PriceUtil.refresh();
-                if (state) FishyNotis.on("Sack tracking");
-                else FishyNotis.off("Sack tracking");
-                break;
-            case 4:
-                profileMenu.setVisible(!profileMenu.isVisible());
-                break;
-            default:
-                break;    
+                FishyNotis.notice("§bRefreshing prices...");
+                ProfitTracker.refreshPrices();
+                yield true;
+            case 1: TrackerProfiles.createOrRename(); yield false;
+            case 2: yield handleProfile();
+            case 3: profileMenu.setVisible(!profileMenu.isVisible()); yield false;
+            default: yield false;
+        };
+
+        if (needsRefresh) refreshDisplay();
+    }
+
+    private boolean handleProfile() {
+        String profile = TrackerProfiles.getCurrentLoaded();
+        if ("default".equals(profile)) {
+            TrackedItemData.clearAll();
+        } else if (!TrackerProfiles.deleteProfile(profile)) {
+            FishyNotis.notice("§7No file to delete");
         }
-
-        if (changed) refreshDisplay();
-    }
-
-    // --- Utilities ---
-    
-    private void addExcludedItem(String itemName) {
-        var excluded = getExcludedItems();
-        excluded.add(itemName);
-        saveExcludedItems(excluded);
-    }
-    
-    private void removeExcludedItem(String itemName) {
-        var excluded = getExcludedItems();
-        excluded.remove(itemName);
-        saveExcludedItems(excluded);
-    }
-    
-    private void saveExcludedItems(Set<String> excluded) {
-        var excludedStr = String.join(",", excluded);
-        Config.set(StringKey.EXCLUDED_ITEMS, excludedStr);
-        refreshDisplay();
-    }
-
-    public void restoreExcludedItem(String itemName) {
-        removeExcludedItem(itemName);
-        var displayName = enhance(itemName);
-        FishyNotis.send(Component.literal("§aRestored item: §f" + displayName));
-    }
-    
-    public void restoreAllExcludedItems() {
-        var excluded = getExcludedItems();
-        if (excluded.isEmpty()) {
-            FishyNotis.notice("§7No excluded items to restore");
-            return;
-        }
-        
-        saveExcludedItems(new HashSet<>());
-        FishyNotis.send("§aRestored all excluded items");
-    }
-
-    private String enhance(String itemName) {
-        if (itemName == null || itemName.isEmpty()) return itemName;
-
-        if (itemName.startsWith("enchantment ")) {
-            itemName = itemName.replaceFirst("enchantment ", "");
-            if (itemName.startsWith("ultimate ")) {
-                itemName = itemName.replaceFirst("ultimate ", "");
-            }
-        }
-        
-        String[] words = itemName.split(" ");
-        var result = new StringBuilder();
-        
-        for (int i = 0; i < words.length; i++) {
-            if (i > 0) result.append(" ");
-            String word = words[i];
-
-            if (!word.isEmpty()) {
-                result.append(Character.toUpperCase(word.charAt(0)));
-
-                if (word.length() > 1) {
-                    result.append(word.substring(1));
-                }
-            }
-        }
-        
-        return result.toString();
-    }
-
-    private List<Component> placeHolderLines() {
-        List<Component> lines = new ArrayList<>();
-        lines.add(Component.literal("Profit Tracker (5m)"));
-        lines.add(Component.literal("§b+3 §fRecombobulator 3000"));
-        lines.add(Component.literal("Items: §3"));
-        lines.add(Component.literal("Value: §b~27m"));
-        return lines;
+        return true;
     }
 }

@@ -319,8 +319,12 @@ public abstract class InteractiveHudElement extends BaseHudElement implements Co
     private void handleLineCountChange(Integer delta) {
         maxVisibleLines = Math.clamp(maxVisibleLines + (long)delta, 1, 20);
         saveMaxVisibleLines();
-        visibleLineIdx = 1; // Reset scroll position
+        resetVisibleLineIdx();
         invalidateCache();
+    }
+
+    public void resetVisibleLineIdx() {
+        visibleLineIdx = 1;
     }
     
     /** Get lines to display in the HUD */

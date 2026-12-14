@@ -16,7 +16,7 @@ public enum StringKey implements ConfigKey<String> {
     REEL_OVERRIDE_ID("reelAlert", "block.note_block.pling"),
     FERO_OVERRIDE_ID("feroAlert", "entity.zombie.break_wooden_door"),
     ITEM_CONFIG("heldItemConfigData"),
-    EXCLUDED_ITEMS("trackerExcludedItems"),
+    PROFIT_IGNORED("trackerExcludedItems"),
     EXCLUDED_COLLECTIONS("hiddenCollections"),
     COLLECTION_GOAL("activeGoal"),
     BLACKLIST_EXCEPTIONS("blacklistExceptions"),

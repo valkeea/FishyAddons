@@ -143,6 +143,10 @@ public final class UptimeTracker {
         this.afkThresholdMs = s * 1000L;
     }
 
+    public long getAfkThresholdMs() {
+        return afkThresholdMs;
+    }
+
     /** Restore a previously started session */
     public void setStartAt(long sessionStartMs) {
         this.sessionStartMs = sessionStartMs;

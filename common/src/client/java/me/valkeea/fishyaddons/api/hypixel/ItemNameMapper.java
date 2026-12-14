@@ -170,6 +170,7 @@ public class ItemNameMapper {
             case "colossal experience bottle" -> "COLOSSAL_EXP_BOTTLE";
             case "lily pad" -> "WATER_LILY";
             case "enchanted lily pad" -> "ENCHANTED_WATER_LILY";
+            case "condensed lily pad" -> "CONDENSED_WATER_LILY";
             case "raw salmon" -> "RAW_FISH:1";
             case "clownfish" -> "RAW_FISH:2";
             case "pufferfish" -> "RAW_FISH:3";

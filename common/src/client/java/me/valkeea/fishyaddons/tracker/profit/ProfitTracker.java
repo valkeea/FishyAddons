@@ -71,6 +71,7 @@ public final class ProfitTracker {
     public static boolean trackingChat() { return config.chat && trackableArea;}
     public static boolean trackingSack() { return config.sack && trackableArea;}
     public static boolean trackingInventory() { return config.inventory && trackableArea;}
+    public static boolean hud() { return config.hud && trackableArea;}
     public static boolean notifyDrops() { return config.notifyDrops;}
     public static boolean priceTt() { return config.priceTt;}
     

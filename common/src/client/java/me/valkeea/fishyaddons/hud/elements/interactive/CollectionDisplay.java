@@ -495,7 +495,7 @@ public class CollectionDisplay extends InteractiveHudElement {
         displayCache.reset();
         goalManager.invalidateProgressCache();
         invalidateCache();
-        this.visibleLineIdx = 1;
+        resetVisibleLineIdx();
     }
 
     private String enhanceItemName(String itemName) {

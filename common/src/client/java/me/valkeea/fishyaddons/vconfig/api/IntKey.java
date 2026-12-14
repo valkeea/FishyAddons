@@ -29,6 +29,7 @@ public enum IntKey implements ConfigKey<Integer> {
     NPC_MIN("npcWaypointMs", 5),
     EQ_DISPLAY_CMD("equipmentCommand", 0),
     CRITTER_MODE("critterMode", 0),
+    PROFIT_INACTIVITY_S("profitInactivityS", 120),
 
     NONE("NaN")
     ;

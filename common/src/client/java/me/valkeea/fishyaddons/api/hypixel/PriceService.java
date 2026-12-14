@@ -14,6 +14,7 @@ import java.util.concurrent.TimeUnit;
 
 import com.google.gson.Gson;
 
+import me.valkeea.fishyaddons.util.FishyNotis;
 import me.valkeea.fishyaddons.util.Threads;
 import me.valkeea.fishyaddons.vconfig.api.Config;
 import me.valkeea.fishyaddons.vconfig.api.StringKey;
@@ -295,7 +296,7 @@ public class PriceService {
     }
     
     /**
-     * Load ALL BIN auctions into local cache.
+     * Load all BIN auctions into local cache.
      */
     private void refreshAuctions() {
         try {
@@ -336,7 +337,12 @@ public class PriceService {
             var builtCache = auctionParser.buildTieredCache(aggregateResult.itemPrices);
             auctionCache.putAll(builtCache);
             
-            lastAuctionUpdate = System.currentTimeMillis();
+            long now = System.currentTimeMillis();
+            if (lastAuctionUpdate != 0 && now - lastAuctionUpdate < AUCTION_REFRESH_MINUTES * 60 * 1000) {
+                FishyNotis.notice("Auction data updated!");
+            }
+
+            lastAuctionUpdate = now;
                 
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();

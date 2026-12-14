@@ -3,6 +3,7 @@ package me.valkeea.fishyaddons.tracker.profit;
 import java.text.NumberFormat;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.Map;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -114,14 +115,29 @@ public final class ProfitUtil {
     public static void ignoreItem(String id) {
         if (id == null || id.isBlank()) return;
 
-        var excluded = Config.get(StringKey.PROFIT_IGNORED);
-        var excludedSet = new HashSet<>(Arrays.asList(excluded.split(",")));
+        var parts = id.split(" ");
+        if (parts.length > 1) {
+            String last = parts[parts.length - 1];
+            if (ARABIC_TO_ROMAN.containsValue(last)) {
+                id = toArabic(id);
+            }
+        }
+        // Not frequent enough to justify storing conversions along display lines
+        String searchId = id.toLowerCase();
+        var key = TrackedItemData.allItems().keySet().stream()
+                .filter(k -> k.contains(searchId))
+                .findFirst()
+                .orElse(null);
 
-        excludedSet.add(id);
-        excludedSet.removeIf(String::isBlank);
+        if (key == null) return;
 
-        Config.set(StringKey.PROFIT_IGNORED, String.join(",", excludedSet));
-        TrackedItemData.removeItem(id, TrackedItemData.countFor(id));
+        var ignored = Config.get(StringKey.PROFIT_IGNORED);
+        var ignoredSet = new HashSet<>(Arrays.asList(ignored.split(",")));
+
+        ignoredSet.add(key);
+        ignoredSet.removeIf(String::isBlank);
+        Config.set(StringKey.PROFIT_IGNORED, String.join(",", ignoredSet));
+        TrackedItemData.removeItem(key, TrackedItemData.countFor(key));
     }
 
     // -- Formatting --
@@ -134,29 +150,30 @@ public final class ProfitUtil {
         return price > 0.0 ? SHORT_PRICE_FORMAT.format(price) : "0";
     }
 
-    private static String toRoman(String s) {
+    static String toRoman(String s) {
         var parts = s.split(" ");
         if (parts.length < 2) return s;
         String n = parts[parts.length - 1];
-        String name = String.join(" ", Arrays.copyOf(parts, parts.length - 1));
-        return name + " " + nToRoman(n);
+        String base = String.join(" ", Arrays.copyOf(parts, parts.length - 1));
+        return base + " " + ARABIC_TO_ROMAN.getOrDefault(n, n);
     }
 
-    private static String nToRoman(String n) {
-        switch (n) {
-            case "1": return "I";
-            case "2": return "II";
-            case "3": return "III";
-            case "4": return "IV";
-            case "5": return "V";
-            case "6": return "VI";
-            case "7": return "VII";
-            case "8": return "VIII";
-            case "9": return "IX";
-            case "10": return "X";
-            default: return n;
-        }
+    static String toArabic(String s) {
+        var parts = s.split(" ");
+        if (parts.length < 2) return s;
+        String n = parts[parts.length - 1];
+        String base = String.join(" ", Arrays.copyOf(parts, parts.length - 1));
+        return base + " " + ARABIC_TO_ROMAN.entrySet().stream()
+                .filter(entry -> entry.getValue().equals(n))
+                .map(Map.Entry::getKey)
+                .findFirst().orElse(n);
     }
+
+    private static final Map<String, String> ARABIC_TO_ROMAN = Map.of(
+        "1", "I", "2", "II", "3", "III", "4", "IV",
+        "5", "V", "6", "VI", "7", "VII", "8", "VIII",
+        "9", "IX", "10", "X"
+    );
 
     static String cleanName(String name) {
         if (name == null) return "";

@@ -1,6 +1,7 @@
 package me.valkeea.fishyaddons.command.handler;
 
-import java.util.Map;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.Set;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -9,21 +10,24 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import me.valkeea.fishyaddons.api.hypixel.PriceService;
 import me.valkeea.fishyaddons.command.CommandBuilderUtils;
 import me.valkeea.fishyaddons.command.GatedGreedyString;
-import me.valkeea.fishyaddons.hud.elements.interactive.ProfitDisplay;
-import me.valkeea.fishyaddons.tracker.PriceUtil;
+import me.valkeea.fishyaddons.tracker.profit.DisplayData;
 import me.valkeea.fishyaddons.tracker.profit.ProfitTracker;
+import me.valkeea.fishyaddons.tracker.profit.ProfitUtil;
 import me.valkeea.fishyaddons.tracker.profit.TrackedItemData;
 import me.valkeea.fishyaddons.tracker.profit.TrackerProfiles;
 import me.valkeea.fishyaddons.util.FishyNotis;
+import me.valkeea.fishyaddons.util.text.ChatButton;
+import me.valkeea.fishyaddons.util.text.StringUtils;
 import me.valkeea.fishyaddons.vconfig.api.BooleanKey;
 import me.valkeea.fishyaddons.vconfig.api.Config;
 import me.valkeea.fishyaddons.vconfig.api.StringKey;
+import me.valkeea.fishyaddons.vconfig.ui.layout.Colors;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
-import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 
-public class FpRoot implements CommandHandler {
+public final class FpRoot implements CommandHandler {
     
     @Override
     public String[] getRootNames() {
@@ -49,44 +53,36 @@ public class FpRoot implements CommandHandler {
     }
     
     private static LiteralArgumentBuilder<FabricClientCommandSource> toggleCmd() {
-        return literal("toggle")
-        .executes(ctx -> handleToggle() ? 1 : 0);
+        return literal("toggle").executes(ctx -> handleToggle() ? 1 : 0);
     }
     
     private static LiteralArgumentBuilder<FabricClientCommandSource> statsCmd() {
-        return literal("stats")
-        .executes(ctx -> handleStats() ? 1 : 0);
+        return literal("stats").executes(ctx -> handleStats() ? 1 : 0);
     }
     
     private static LiteralArgumentBuilder<FabricClientCommandSource> refreshCmd() {
-        return literal("refresh")
-        .executes(ctx -> handleRefresh() ? 1 : 0);
+        return literal("refresh").executes(ctx -> handleRefresh() ? 1 : 0);
     }
     
     private static LiteralArgumentBuilder<FabricClientCommandSource> clearCmd() {
-        return literal("clear")
-        .executes(ctx -> handleClear() ? 1 : 0);
+        return literal("clear").executes(ctx -> handleClear() ? 1 : 0);
     }
     
     private static LiteralArgumentBuilder<FabricClientCommandSource> ignoredCmd() {
-        return literal("ignored")
-        .executes(ctx -> handleIgnored() ? 1 : 0);
+        return literal("ignored").executes(ctx -> handleIgnored() ? 1 : 0);
     }
     
     private static final String PROFILE = "profile";
     private static final String PRICE = "price";
-    private static final String DELETE = "delete";    
-    private static final String RENAME = "rename";
+    private static final String DELETE = "delete";
     private static final String RESTORE = "restore";
     private static final String INSTA = "insta_sell";
     private static final String OFFER = "sell_offer";
     
     private static LiteralArgumentBuilder<FabricClientCommandSource> typeCmd() {
         return literal("type")
-        .then(literal(INSTA)
-            .executes(ctx -> handlePriceType(new String[]{"type", INSTA}) ? 1 : 0))
-        .then(literal(OFFER)
-            .executes(ctx -> handlePriceType(new String[]{"type", OFFER}) ? 1 : 0))
+            .then(literal(INSTA).executes(ctx -> handlePriceType(new String[]{"type", INSTA}) ? 1 : 0))
+            .then(literal(OFFER).executes(ctx -> handlePriceType(new String[]{"type", OFFER}) ? 1 : 0))
         .executes(ctx -> handlePriceType(new String[]{"type"}) ? 1 : 0);
     }
     
@@ -105,14 +101,7 @@ public class FpRoot implements CommandHandler {
                 var profileName = StringArgumentType.getString(ctx, PROFILE);
                 return handleProfile(new String[]{PROFILE, DELETE, profileName}) ? 1 : 0;
             })))
-        .then(literal(RENAME).then(ClientCommands.argument("oldName", StringArgumentType.word())
-        .then(ClientCommands.argument("newName", StringArgumentType.greedyString())
-            .executes(ctx -> {
-                var oldName = StringArgumentType.getString(ctx, "oldName");
-                var newName = StringArgumentType.getString(ctx, "newName");
-                return handleProfile(new String[]{PROFILE, RENAME, oldName, newName}) ? 1 : 0;
-            }))))
-        .then(ClientCommands.argument("name", GatedGreedyString.excluding(Set.of(DELETE, RENAME)))
+        .then(ClientCommands.argument("name", GatedGreedyString.excluding(Set.of(DELETE)))
             .executes(ctx -> {
                 var profileName = StringArgumentType.getString(ctx, "name");
                 return handleProfile(new String[]{PROFILE, profileName}) ? 1 : 0;
@@ -136,438 +125,308 @@ public class FpRoot implements CommandHandler {
         .executes(ctx -> handleRestore(new String[]{RESTORE}) ? 1 : 0);
     }
 
-    private static final BooleanKey KEY = BooleanKey.HUD_PROFIT_ENABLED;
-    
     private static boolean handleToggle() {
-        boolean newState = !Config.get(KEY);
-        Config.set(KEY, newState);
-        var status = newState ? "§aenabled" : "§cdisabled";
-        var msgStart = "§3Profit Tracker " + status;        
-        PriceUtil.refresh();
-        
-        if (newState && TrackerProfiles.hasJsonFile()) {
-            if (TrackerProfiles.loadFromJson()) {
-                FishyNotis.send(Component.literal(msgStart + " §7(loaded from file)"));
-            } else {
-                FishyNotis.send(Component.literal(msgStart));
-            }
-        } else {
-            FishyNotis.send(Component.literal(msgStart));
-        }
+        boolean newState = !Config.get(BooleanKey.HUD_PROFIT_TRACKER);
+        Config.set(BooleanKey.HUD_PROFIT_TRACKER, newState);
+        if (newState && TrackerProfiles.hasJsonFile()) TrackerProfiles.loadFromJson();
+        FishyNotis.toggle("Profit Tracker", newState);
         return true;
     }
 
     private static boolean handlePriceType(String[] args) {
         var cmdArgs = new CommandBuilderUtils.CommandArgs(args);
-        
         if (!cmdArgs.has(1)) {
             FishyNotis.themed("Usage: /fp type §3<insta_sell | sell_offer>");
             return false;
         }
 
-        String newType;
-        if (cmdArgs.matches(1, INSTA)) {
-            newType = "sellPrice";
-        } else if (cmdArgs.matches(1, OFFER)) {
-            newType = "buyPrice";
-        } else {
-            FishyNotis.warn("Invalid type! Use 'insta_sell' or 'sell_offer'.");
-            return false;
-        }
-
+        String newType = cmdArgs.get(1).equals(INSTA) ? "sellPrice" : "buyPrice";
         PriceService.setPriceType(newType);
         Config.set(StringKey.PRICE_TYPE, newType);
-        PriceUtil.refreshPrices();
-        FishyNotis.alert(Component.literal(String.format("§bPrice type set to §3%s", newType)));
+        DisplayData.setDirty();
+        FishyNotis.alert(String.format("§bPrice type set to §3%s", newType));
         return true;
     }
-    
+
     private static boolean handleClear() {
         TrackedItemData.clearAll();
-        FishyNotis.send("Profit Tracker data cleared");
+        FishyNotis.notice("Profit Tracker data cleared");
         return true;
     }
-    
+
     private static boolean handleStats() {
-        Map<String, Integer> items = TrackedItemData.getAllItems();
-        
+        var items = TrackedItemData.allItems();
         if (items.isEmpty()) {
-            FishyNotis.alert(Component.literal("§7No items tracked this session. Use §3/fp toggle §7to enable, §3/fp §7to see available commands."));
+            FishyNotis.alert("§7No items tracked this session.\n" +
+            "Use §3/fp toggle §7to enable, §3/fp §7to see available commands.");
             return false;
         }
-        
-        long sessionTime = TrackedItemData.getTotalDurationMinutes();
-        int totalItems = TrackedItemData.getTotalItemCount();
+
+        long uptime = TrackedItemData.getUptimeMs();
+        int totalItems = TrackedItemData.plainCount();
         double totalValue = TrackedItemData.getTotalSessionValue();
+        if (TrackedItemData.getUptimeMs() <= 0 || totalValue <= 0) {
+            FishyNotis.alert("§7No activity recorded yet.");
+            return false;
+        }
 
-        FishyNotis.themed("α Profit Tracker Stats α");
-
-        var sessionTimeDisplay = String.format("§7Playtime: §3%d h", sessionTime / 60);
-        if (TrackedItemData.isCurrentlyPaused()) {
+        uptime /= 1000 * 60;
+        var uptimeStr = String.format("§7Playtime: §3%d h %02d min", uptime / 60, uptime % 60);
+        FishyNotis.themed("\u03b1 Profit Tracker Stats \u03b1");
+        if (TrackedItemData.isPaused()) {
             long inactiveMinutes = TrackedItemData.getInactiveMinutes();
-            sessionTimeDisplay += String.format(" §8(paused for %d min)", inactiveMinutes);
+            uptimeStr += String.format(" §8(paused for %d min)", inactiveMinutes);
         }
+        
+        var valueStr = formatCoins(totalValue);
+        FishyNotis.alert(uptimeStr + String.format("\n§7Total items: §3%d", totalItems) +
+            String.format("\n§7Value: §e%s", valueStr) +
+            String.format("\n§7Per hour: §e%s", formatCoins(totalValue / Math.max(1, uptime) * 60)) +
+            String.format("\n§7Top items (by value):", valueStr)
+        );
 
-        FishyNotis.alert(Component.literal(sessionTimeDisplay));
-        FishyNotis.alert(Component.literal(String.format("§7Total items: §3%d", totalItems)));
-        
-        if (totalValue > 0) {
-            var valueStr = formatCoins(totalValue);
-            long fullDuration = TrackedItemData.getTotalDurationMinutes();
-            FishyNotis.alert(Component.literal(String.format("§7Value: §e%s", valueStr)));
-            FishyNotis.alert(Component.literal(String.format("§7Per hour: §e%s", formatCoins(totalValue / Math.max(1, fullDuration) * 60))));
-        }
-        
-        FishyNotis.alert(Component.literal("§7Top items (by value):"));
-        
+        record ItemDisplayData(String id, int n, double unit, double total) {}
+
         items.entrySet().stream()
-            .map(entry -> {
-                var itemName = entry.getKey();
-                int quantity = entry.getValue();
-                double unitPrice = TrackedItemData.getPrice(itemName);
-                double itemTotal = unitPrice * quantity;
-                return new ItemDisplayData(itemName, quantity, unitPrice, itemTotal);
+            .map(e -> {
+                var id = e.getKey();
+                int n = e.getValue();
+                double unit = ProfitUtil.getPrice(id);
+                return new ItemDisplayData(id, n, unit, unit * n);
             })
-            .filter(data -> data.totalValue > 0)
-            .sorted((a, b) -> Double.compare(b.totalValue, a.totalValue))
-            .limit(5)
+            .filter(data -> data.total > 0)
+            .sorted((a, b) -> Double.compare(b.total, a.total)).limit(5)
             .forEach(data -> {
-                var itemName = capitalizeItemName(data.itemName);
-                var unitValueStr = formatCoins(data.unitPrice);
-                var totalValueStr = formatCoins(data.totalValue);
-                FishyNotis.alert(Component.literal(String.format("  §a+%d §f%s §7(§e%s§7 each, §b%s§7 total)", 
-                    data.quantity, itemName, unitValueStr, totalValueStr)));
+                FishyNotis.alert(
+                    String.format("  §a+%d §f%s §7(§e%s§7 each, §b%s§7 total)", 
+                    data.n, StringUtils.capitalize(data.id),
+                    ProfitUtil.format(data.unit),
+                    formatCoins(data.total)));
             });
         
         return true;
     }
 
     private static boolean handleRefresh() {
-        PriceUtil.refreshPrices();
-        FishyNotis.notice("§b§oRefreshing prices...");
+        FishyNotis.notice("§b§oRefreshing prices...");        
+        ProfitTracker.refreshPrices();
         return true;
     }
     
     private static boolean handleProfile(String[] args) {
         var cmdArgs = new CommandBuilderUtils.CommandArgs(args);
-        
         if (!cmdArgs.has(1)) {
             sendProfileClickable();
             return true;
         }
 
-        if (cmdArgs.matches(1, DELETE)) {
-            return profileDelete(cmdArgs);
-        }
-        
-        if (cmdArgs.matches(1, RENAME)) {
-            return profileRename(cmdArgs);
-        }
-
-        return profileSwitchOrCreate(cmdArgs.get(1));
+        if (cmdArgs.matches(1, DELETE)) return profileDelete(cmdArgs);
+        else return profileSwitchOrCreate(cmdArgs.get(1));
     }
 
     private static boolean profileDelete(CommandBuilderUtils.CommandArgs args) {
         if (!args.has(2)) {
-            FishyNotis.themed("Usage: §3/fp profile delete <name>");
+            FishyNotis.themed("Usage: §7/fp profile delete §b<name>");
             return false;
         }
 
         if ("default".equals(args.get(2))) {
-            FishyNotis.warn("Cannot delete the default profile!");
-            FishyNotis.alert(Component.literal("§7Use §3/fp clear §7if you wish to reset the session."));            
-            return false;
-        }
-
-        var profileToDelete = args.get(2);
-        if (TrackerProfiles.deleteProfile(profileToDelete)) {
-            ProfitTracker.onDelete(profileToDelete);
+            FishyNotis.alert("§7Profile '§8default§7' cannot be deleted: cleared current session");
+            TrackedItemData.clearAll();
         } else {
-            FishyNotis.alert(Component.literal("§cProfile '" + profileToDelete + "' not found or cannot be deleted"));
+            var target = args.get(2);
+            if (!TrackerProfiles.deleteProfile(target)) {
+                FishyNotis.alert("§cProfile '§7" + target + "§c' not found or cannot be deleted");
+            }
         }
         return true;
     }
 
-    private static boolean profileRename(CommandBuilderUtils.CommandArgs args) {
-        if (!args.has(3)) {
-            FishyNotis.themed("Usage: §3/fp profile rename <old_name> <new_name>");
-            return false;
-        }
-
-        if (TrackerProfiles.renameProfile(args.get(2), args.get(3))) {
-            var newName = args.get(3);
-            TrackerProfiles.setCurrentProfile(newName);
-            var oldName = args.get(2);
-            FishyNotis.send(Component.literal("§aRenamed profile §b" + oldName + " §ato §b" + newName));
-        } else {
-            FishyNotis.alert(Component.literal("§cInvalid profile name or profile not found"));
-        }
-
-        return true;
-    }
-
-    private static boolean profileSwitchOrCreate(String profileName) {
-        if (!Config.get(KEY)) {
-            Config.set(KEY, true);
-        }
-
-        var currentProfile = TrackerProfiles.getCurrentProfile();
-
-        if (!"default".equals(currentProfile)) {
-            TrackerProfiles.saveToJson();
-        }
-
-        if (profileName.equals(currentProfile)) {
-            FishyNotis.send(Component.literal("§7Already using profile: §3" + profileName));
+    private static boolean profileSwitchOrCreate(String name) {
+        if (!Config.get(BooleanKey.HUD_PROFIT_TRACKER)) Config.set(BooleanKey.HUD_PROFIT_TRACKER, true);
+        if (name.equals(TrackerProfiles.getCurrentLoaded())) {
+            FishyNotis.send(Component.literal("§7Already using profile: §3" + name));
             return true;
         }
 
-        var availableProfiles = TrackerProfiles.getAvailableProfiles();
-        if (availableProfiles.contains(profileName.toLowerCase())) {
-            TrackerProfiles.setCurrentProfile(profileName);
-            ProfitDisplay.refreshDisplay();
-            FishyNotis.send(Component.literal("§dSwitched to profile: §3" + profileName));
+        if (TrackerProfiles.getAvailable().contains(name)) {
+            TrackerProfiles.setCurrentProfile(name);
+            FishyNotis.send(Component.literal("§7Switched to profile: §3" + name));
         } else {
-            if (TrackerProfiles.createProfile(profileName)) {
-                FishyNotis.send(Component.literal("§aCreated and switched to new profile: §3" + profileName));
-            } else {
-                FishyNotis.alert(Component.literal("§cFailed to create profile: " + profileName));
-                return false;
-            }
+            FishyNotis.alert(TrackerProfiles.createProfile(name, true)
+                ? "§7Created and switched to new profile: §a" + name
+                : "§7Failed to create profile: §c" + name
+            );
         }
-
         return true;
     }
 
-    public static void sendProfileClickable() {
-        var mc = Minecraft.getInstance();
-        if (mc.player == null) return;
+    private static void sendProfileClickable() {
+        var current = TrackerProfiles.getCurrentLoaded();
+        var available = TrackerProfiles.getAvailable();
 
-        var currentProfile = TrackerProfiles.getCurrentProfile();
-        var availableProfiles = TrackerProfiles.getAvailableProfiles();
+        FishyNotis.alert(
+            "§b§lCurrent Profile: §3" + current +
+            "\n§7Click chat to switch to an existing profile");
 
-        FishyNotis.alert(Component.literal("§b§lCurrent Profile: §3" + currentProfile));
-        FishyNotis.alert(Component.literal("§3Click chat to switch to an existing profile:"));
-
-        for (var profile : availableProfiles) {
-            var marker = profile.equals(currentProfile) ? "§a▶ " : "§8  ";
-            var clickableProfile = Component.literal(marker + "§7"  + profile)
-                    .withStyle(style -> style.withClickEvent(new net.minecraft.network.chat.ClickEvent.RunCommand("/fp profile " + profile)));
-            FishyNotis.alert(clickableProfile);
+        for (var profile : available) {
+            var marker = profile.equals(current) ? "§a▶ " : "§8  ";
+            FishyNotis.alert(Component.literal(marker + "§7"  + profile)
+                .withStyle(s -> s.withClickEvent(new ClickEvent.RunCommand("/fp profile " + profile))));
         }
 
-        FishyNotis.alert(Component.literal("§3  /fp profile <name> §8- §bSwitch to or create profile"));
-        FishyNotis.alert(Component.literal("§3  /fp profile delete <name> §8- §bDelete profile"));
-    }    
+        FishyNotis.alert("§3  /fp profile <name> §8- §bSwitch to or create profile" +
+            "\n§3  /fp profile §8- §bList all profiles");
+    }
+
+    private record PriceQuery(int n, String itemName, boolean valid) {}    
 
     private static boolean handlePrice(String[] args) {
         var cmdArgs = new CommandBuilderUtils.CommandArgs(args);
         
         if (!cmdArgs.has(1)) {
-            FishyNotis.alert(Component.literal("§cUsage: /fp price [amount] <item>"));
+            FishyNotis.alert("§cUsage: /fp price <amount> <item>");
             return false;
         }
 
-        var priceQuery = parsePriceArgs(cmdArgs.get(1));
-        if (!priceQuery.isValid) {
-            return false;
-        }
+        var query = parsePriceArgs(cmdArgs.get(1));
+        if (!query.valid) return false;
 
-        displayPriceQueryHeader(priceQuery);
-
-        FishyNotis.alert(Component.literal("§7§oSearching..."));
-        handlePrice(TrackedItemData.getPrice(priceQuery.itemName), priceQuery.amount);
-
+        FishyNotis.alert(Component.literal(query.n > 1 
+                ? String.format("§bPrice for §3%dx %s", query.n, query.itemName)
+                : String.format("§bPrice for §3%s", query.itemName)
+        ));
+        handlePrice(ProfitUtil.getPrice(query.itemName), query.n);
         return true;
-    }
-
-    private static class PriceQuery {
-        final int amount;
-        final String itemName;
-        final boolean isValid;
-
-        PriceQuery(int amount, String itemName, boolean isValid) {
-            this.amount = amount;
-            this.itemName = itemName;
-            this.isValid = isValid;
-        }
     }
 
     private static PriceQuery parsePriceArgs(String arg) {
         String[] splitArgs = arg.split(" ");
-        int amount = 1;
-        int itemStartIndex = 0;
+        int n = 1;
+        int startIdx = 0;
 
         if (splitArgs.length > 1) {
-
             try {
-                amount = Integer.parseInt(splitArgs[0]);
-                if (amount <= 0) {
-                    FishyNotis.send(Component.literal("§cAmount must be a positive number"));
+                n = Integer.parseInt(splitArgs[0]);
+                if (n <= 0) {
+                    FishyNotis.send("§cAmount must be a positive number");
                     return new PriceQuery(1, "", false);
                 }
 
-                itemStartIndex = 1;
-
+                startIdx = 1;
                 if (splitArgs.length < 2) {
-                    FishyNotis.send(Component.literal("§cUsage: /fp price [amount] <item>"));
+                    FishyNotis.send("§cUsage: /fp price <amount> <item>");
                     return new PriceQuery(1, "", false);
                 }
-
             } catch (NumberFormatException _) {
-                amount = 1;
-                itemStartIndex = 0;
+                n = 1;
+                startIdx = 0;
             }
         }
 
         var itemName = new StringBuilder();
-        for (int i = itemStartIndex; i < splitArgs.length; i++) {
-            if (i > itemStartIndex) itemName.append(" ");
+        for (int i = startIdx; i < splitArgs.length; i++) {
+            if (i > startIdx) itemName.append(" ");
             itemName.append(splitArgs[i]);
         }
 
-        return new PriceQuery(amount, itemName.toString(), true);
+        return new PriceQuery(n, itemName.toString(), true);
     }
 
-    private static void displayPriceQueryHeader(PriceQuery priceQuery) {
-        if (priceQuery.amount > 1) {
-            FishyNotis.alert(Component.literal(String.format("§bPrice for §3%dx %s", priceQuery.amount, priceQuery.itemName)));
-        } else {
-            FishyNotis.alert(Component.literal(String.format("§bPrice for §3%s", priceQuery.itemName)));
-        }
-    }
-
-    private static void handlePrice(double value, int amount) {
+    private static void handlePrice(double value, int n) {
         if (value > 0) {
-            double totalValue = value * amount;
-            if (amount > 1) {
-                FishyNotis.alert(Component.literal(String.format("§7§e%s §7each", formatCoins(value))));
-                FishyNotis.alert(Component.literal(String.format("§7Total: §e%s", formatCoins(totalValue))));
-            } else {
-                FishyNotis.alert(Component.literal(String.format("§7§e%s", formatCoins(value))));
-            }
+            FishyNotis.alert(Component.literal(String.format("§7§e%s", ProfitUtil.format(value)))
+            .append(n > 1
+                ? Component.literal(String.format("§7Total for %dx: §e%s", n, ProfitUtil.format(value * n)))
+                : Component.empty()));
         } else {
             FishyNotis.alert(Component.literal("§cNo price data found"));
         }
     }
     
-    private static String formatCoins(double coins) {
-        if (coins >= 1_000_000.0) {
-            return String.format("%.1fm", coins / 1_000_000.0);
-        } else if (coins >= 1_000.0) {
-            return String.format("%.1fk", coins / 1_000.0);
-        } else {
-            return String.format("%.0f", coins);
-        }
-    }
-    
     private static boolean handleIgnored() {
-        var tracker = ProfitDisplay.getInstance();
-        if (tracker == null) {
-            FishyNotis.alert(Component.literal("§cTracker display not initialized"));
-            return false;
-        }
-        
-        var excludedItems = tracker.getExcludedItemsForDisplay();
-        
-        if (excludedItems.isEmpty()) {
+        var ignored = getIgnoredItems();
+        if (ignored.isEmpty()) {
             FishyNotis.alert(Component.literal("§7No items are currently ignored"));
             return true;
         }
         
-        FishyNotis.send(Component.literal("§b§lIgnored Items:"));
+        FishyNotis.themed("\u03b1 Ignored Items \u03b1");
         
-        for (var itemName : excludedItems) {
-            var displayName = capitalizeItemName(itemName);
-            var clickableItem = Component.literal("§8      - §f" + displayName + " §a[⟳]")
-                    .withStyle(style -> style.withClickEvent(new net.minecraft.network.chat.ClickEvent.RunCommand("/fp restore \"" + itemName + "\"")));
-            FishyNotis.alert(clickableItem);
+        for (var item : ignored) {
+            var displayed = StringUtils.capitalize(item);
+            FishyNotis.alert(Component.literal(" §8[§a⟳§8] §f" + displayed)
+                .withStyle(s -> s.withClickEvent(new ClickEvent.RunCommand("/fp restore " + item))));
         }
 
-        var restoreAllText = Component.literal("§         [Restore All Items]").withStyle(net.minecraft.ChatFormatting.LIGHT_PURPLE)
-                .withStyle(style -> style.withClickEvent(new net.minecraft.network.chat.ClickEvent.RunCommand("/fp restore all")));
-        FishyNotis.alert(restoreAllText);
+        var restoreAll = ChatButton.create("/fp restore all", "§dRestore All Items");
+        FishyNotis.alert(restoreAll);
         
         return true;
     }
     
     private static boolean handleRestore(String[] args) {
         var cmdArgs = new CommandBuilderUtils.CommandArgs(args);
-        var tracker = ProfitDisplay.getInstance();
-        
-        if (tracker == null) {
-            FishyNotis.alert(Component.literal("§cTracker display not initialized"));
-            return false;
-        }
-        
         if (!cmdArgs.has(1)) {
-            FishyNotis.alert(Component.literal("§cUsage: /fp restore <item_name> or /fp restore all"));
+            FishyNotis.alert("§cUsage: /fp restore <item_name> or /fp restore all");
             return false;
         }
         
-        var restoreTarget = cmdArgs.get(1);
-        
-        if (ALL.equals(restoreTarget)) {
-            tracker.restoreAllExcludedItems();
+        var target = cmdArgs.get(1);
+        if (ALL.equals(target)) {
+            restoreAllIgnored();
             return true;
         }
         
-        if (restoreTarget.startsWith("\"") && restoreTarget.endsWith("\"")) {
-            restoreTarget = restoreTarget.substring(1, restoreTarget.length() - 1);
+        if (target.startsWith("\"") && target.endsWith("\"")) {
+            target = target.substring(1, target.length() - 1);
         }
         
-        if (!tracker.getExcludedItemsForDisplay().contains(restoreTarget)) {
-            var displayName = capitalizeItemName(restoreTarget);
+        if (!getIgnoredItems().contains(target)) {
+            var displayName = StringUtils.capitalize(target);
             FishyNotis.alert(Component.literal("§c" + displayName + " is not in the ignored list"));
             return false;
         }
         
-        tracker.restoreExcludedItem(restoreTarget);
+        restoreIgnored(target);
         return true;
     }
-    
-    private static String capitalizeItemName(String itemName) {
-        if (itemName == null || itemName.isEmpty()) return itemName;
-        
-        String[] words = itemName.split(" ");
-        var result = new StringBuilder();
-        
-        for (int i = 0; i < words.length; i++) {
-            if (i > 0) result.append(" ");
-            String word = words[i];
-            if (!word.isEmpty()) {
-                result.append(Character.toUpperCase(word.charAt(0)));
-                if (word.length() > 1) {
-                    result.append(word.substring(1));
-                }
-            }
-        }
-        
-        return result.toString();
+
+    private static void restoreIgnored(String itemName) {
+        var ignored = new HashSet<>(
+            Arrays.asList(Config.get(StringKey.PROFIT_IGNORED).split(",")));
+
+        ignored.remove(itemName);
+        ignored.removeIf(String::isBlank);
+
+        Config.set(StringKey.PROFIT_IGNORED, String.join(",", ignored));
+        FishyNotis.alert(Component.literal("§7Restored §r" + StringUtils.capitalize(itemName)
+            + "§8§o.\nFuture drops of this item will be tracked."
+            ).withColor(Colors.ENABLED_GREEN));
     }
 
-    public static void profitPerHour() {
-        if (ProfitTracker.isEnabled()) {
-            double profitPerHour = TrackedItemData.getTotalSessionValue() / Math.max(1, TrackedItemData.getTotalDurationMinutes()) * 60.0;
-            FishyNotis.alert(Component.literal(String.format("§7Per hour: §e%s", formatCoins(profitPerHour))));
+    private static void restoreAllIgnored() {
+        var ignored = Config.get(StringKey.PROFIT_IGNORED);
+        if (ignored.isEmpty()) {
+            FishyNotis.notice("No ignored items to restore");
+            return;
         }
+        Config.set(StringKey.PROFIT_IGNORED, "");
+        FishyNotis.alert(
+            Component.literal("Restored all ignored items.\n§8§oFuture drops of these items will be tracked.")
+            .withColor(Colors.ENABLED_GREEN));
     }
+
+    private static Set<String> getIgnoredItems() {
+        var ignored = Config.get(StringKey.PROFIT_IGNORED);
+        return ignored.isBlank() ? new HashSet<>() : new HashSet<>(Arrays.asList(ignored.split(",")));
+    }
+
+    private static String formatCoins(double coins) {
+        return ProfitUtil.formatShort(coins);
+    }    
 
     private static LiteralArgumentBuilder<FabricClientCommandSource> literal(String name) {
         return ClientCommands.literal(name);
     }
-
-    private static class ItemDisplayData {
-        final String itemName;
-        final int quantity;
-        final double unitPrice;
-        final double totalValue;
-        
-        ItemDisplayData(String itemName, int quantity, double unitPrice, double totalValue) {
-            this.itemName = itemName;
-            this.quantity = quantity;
-            this.unitPrice = unitPrice;
-            this.totalValue = totalValue;
-        }
-    }    
 }
